@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TMacc_DBR_sel — 가속시간 · DBR 선정</title>
+<style>
+  :root{--bg:#eef1f6;--card:#fff;--line:#d5dbe5;--ink:#18212f;--sub:#5b6678;--acc:#1f5fbf;--ok:#12753a;--ng:#b3261e;--wn:#a15c00;
+        --c1:#1f5fbf;--c2:#0f8a7a;--c3:#7a4fc2}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Malgun Gothic","Segoe UI",sans-serif}
+  header{background:#12223a;color:#fff;padding:10px 22px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;position:sticky;top:0;z-index:5}
+  header h1{margin:0;font-size:18px;letter-spacing:.2px} header small{color:#aebbd1;font-size:13px}
+  .bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-left:auto}
+  .bar select{width:auto;min-width:180px;padding:5px 8px;font-size:13.5px;height:32px}
+  .bar button{height:32px;padding:0 12px;border:1px solid #5f7aa3;background:#1b3050;color:#fff;border-radius:5px;cursor:pointer;font:inherit;font-size:13px}
+  .bar button:hover{background:#2a4673} .bar button.d{border-color:#c98177;color:#ffd0ca}
+  .bar .sep{width:1px;height:22px;background:#3a5072;margin:0 2px}
+  main{max-width:1360px;margin:16px auto;padding:0 16px;display:grid;grid-template-columns:minmax(420px,1fr) minmax(420px,1fr);gap:16px;align-items:start}
+  @media(max-width:960px){main{grid-template-columns:1fr}}
+  .col{display:flex;flex-direction:column;gap:14px}
+  .res{position:sticky;top:60px}
+  @media(max-width:960px){.res{position:static}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:0;overflow:hidden;box-shadow:0 1px 2px rgba(20,34,58,.05)}
+  .card>.bd{padding:6px 16px 14px}
+  .card h2{margin:0;padding:11px 16px;font-size:16px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);background:#f7f9fc}
+  .card h2 em{font-style:normal;font-weight:400;font-size:12.5px;color:var(--sub);margin-left:auto;text-align:right}
+  .no{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;color:#fff;font-size:14px;font-weight:700;flex:none}
+  .n1{background:var(--c1)}.n2{background:var(--c2)}.n3{background:var(--c3)}
+  .c1 h2{border-top:4px solid var(--c1)}.c2 h2{border-top:4px solid var(--c2)}.c3 h2{border-top:4px solid var(--c3)}
+  .grp{margin:16px 0 5px;padding:3px 0 4px 9px;font-size:15px;font-weight:800;color:var(--ink);border-left:4px solid var(--cc,#1f5fbf);border-bottom:1px solid #e4e8ef}
+  .c1{--cc:var(--c1)}.c2{--cc:var(--c2)}.c3{--cc:var(--c3)}
+  .grp:first-child{margin-top:8px}
+  label{display:grid;grid-template-columns:1fr 124px 52px;gap:8px;align-items:center;margin:5px 0;font-size:14px}
+  label .u{color:var(--sub);font-size:13px}
+  label.rq::before{content:"";}
+  label.rq>:first-child{}
+  label.sel{grid-template-columns:1fr 230px}
+  input,select{width:100%;height:34px;padding:4px 9px;border:1px solid #c3cad6;border-radius:5px;font:inherit;background:#fff;color:var(--ink)}
+  input[type=text],input:not([type]){text-align:right;font-variant-numeric:tabular-nums}
+  input::placeholder{color:#9aa4b5;font-size:12.5px;text-align:right}
+  input:focus,select:focus{outline:3px solid #b9d3fa;border-color:var(--acc)}
+  input.sum{background:#e8f1ff;color:var(--acc);font-weight:700;border-color:#9bbdf0}
+  input.need{background:#fff9e8;border-color:#e2b95a}
+  .rqm{color:#d12e2e;font-weight:700;margin-left:3px}
+  .hint{color:var(--sub);font-size:12.5px;margin:0 0 4px}
+  .auto{color:#6b7b94;font-size:12.5px;margin:0 0 4px;font-weight:400}
+  .auto:empty{display:none}
+  details{margin-top:8px} summary{cursor:pointer;color:#7a5a2e;font-size:13px;font-weight:400;padding:3px 0}
+  summary:hover{text-decoration:underline}
+  details .in{padding:4px 0 2px 10px;border-left:3px dashed #d9cdb8;margin-top:4px}
+  details .in label{font-size:13px;color:#4f5a6b}
+  details .in label .u{font-size:12px}
+  details .in input{height:30px;font-size:13.5px}
+  .banner{margin:14px 16px 0;border-radius:10px;padding:16px 18px;font-weight:800;font-size:22px;line-height:1.3;border:2px solid}
+  .b-wait{background:#f1f3f7;color:var(--sub);border-color:#d5dbe5;font-size:16px;font-weight:700}
+  .b-ok{background:#e6f5ec;color:var(--ok);border-color:#8fd0aa}
+  .b-wn{background:#fff3dc;color:var(--wn);border-color:#ecc77c}
+  .b-ng{background:#fde9e7;color:var(--ng);border-color:#eaa39d}
+  .banner small{display:block;font-weight:500;font-size:13.5px;margin-top:5px;color:inherit;opacity:.92}
+  .sec{margin:16px 16px 0;font-size:12.5px;font-weight:700;color:var(--sub);letter-spacing:.3px}
+  .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:6px 16px 0}
+  .tile{border:1px solid var(--line);border-top:3px solid #9fb4d6;border-radius:7px;padding:8px 11px;background:#fbfcfe}
+  .tile span{display:block;font-size:12.5px;color:var(--sub)}
+  .tile b{font-size:24px;font-variant-numeric:tabular-nums;line-height:1.25} .tile i{font-style:normal;font-size:13px;color:var(--sub);margin-left:4px}
+  .tile.k{border-top-color:#1f5fbf;background:#f3f7ff}
+  ul.chk{list-style:none;margin:6px 16px 0;padding:0;font-size:14px}
+  ul.chk li{padding:6px 10px;margin:4px 0;border-radius:6px;display:flex;gap:9px;align-items:flex-start;border-left:4px solid}
+  ul.chk li b{width:18px;text-align:center;flex:none}
+  .c-ok{background:#eef8f2;border-color:#4cae77}.c-ok b{color:var(--ok)}
+  .c-ng{background:#fdeeed;border-color:#d9534f;font-weight:600}.c-ng b{color:var(--ng)}
+  .c-wn{background:#fff6e5;border-color:#e0a63a}.c-wn b{color:var(--wn)}
+  .c-na{background:#f5f6f9;border-color:#c9cfda;color:var(--sub)}.c-na b{color:#8a94a6}
+  .chip{font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;background:#e8eefb;color:var(--acc);white-space:nowrap}
+  .chip.full{background:#e1f4e8;color:var(--ok)}
+  .curve{padding:0 16px 14px}
+  canvas{width:100%;height:190px;border:1px solid var(--line);border-radius:6px;background:#fff;margin-top:6px}
+  .more{padding:8px 16px 14px}
+  .more details{margin-top:6px;border-top:1px solid #e8ecf2;padding-top:6px}
+  table{border-collapse:collapse;width:100%;font-size:13px;margin-top:6px}
+  th,td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+  th{background:#eef1f6;font-weight:700} td.n{text-align:right;font-variant-numeric:tabular-nums}
+  ul.f{margin:6px 0 0;padding-left:20px;font-size:13px} ul.f li{margin:3px 0}
+  .prn{display:none}
+  @media print{
+    header,.in-col,#rr{display:none!important}
+    main{display:block;margin:0;padding:0} .res{position:static}
+    .prn{display:block;border-bottom:2px solid #000;margin-bottom:8px;padding-bottom:3px}
+    .prn b{font-size:16px} body{background:#fff;font-size:12px} .card{border:none;box-shadow:none;break-inside:avoid}
+    .banner{font-size:18px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>TMacc_DBR_sel</h1><small>터빈발전기 가속시간 → PCS 제동저항(DBR) 1차 사이징</small>
+  <div class="bar">
+    <select id="caseList"></select>
+    <button id="cLoad">불러오기</button><button id="cSave">저장</button><button class="d" id="cDel">삭제</button><span class="sep"></span>
+    <button id="cNew">새 케이스</button><button id="ref">예시 입력</button><span class="sep"></span>
+    <button id="cExp">파일 저장</button><button id="cImp">파일 열기</button><button id="prn">인쇄/PDF</button>
+    <input type="file" id="cFile" accept=".json" style="display:none"><input type="hidden" id="cname">
+  </div>
+</header>
+
+<main>
+<!-- ===== 입력 ===== -->
+<div class="col in-col">
+
+  <div class="card c1">
+    <h2><span class="no n1">1</span>터빈발전기 Maker 자료<em>속도 · 관성 · 축 동력 · 손실</em></h2><div class="bd">
+    <div class="grp">속도 · 과속 정의</div>
+    <label><span>정격 회전수 (부하 상실 순간)<b class="rqm">*</b></span><input id="n0"><span class="u">rpm</span></label>
+    <label><span>과속 도달 기준 (정격 대비)<b class="rqm">*</b></span><input id="pct"><span class="u">%</span></label>
+    <div class="auto" id="n1note"></div>
+
+    <div class="grp">회전체 관성</div>
+    <label class="sel">회전체 관성 단위
+      <select id="junit"><option value="J">J [kg·m²]</option><option value="GD2">GD² [kg·m² 또는 kgf·m²]</option><option value="Jtech">J [kgf·m·s²]</option></select></label>
+    <label><span>회전체 관성 (합계)<b class="rqm">*</b></span><input id="jval"><span class="u">위 단위</span></label>
+    <details><summary>부품별로 입력 (터빈 휠·샤프트·PM 로터·AMB 회전부)</summary><div class="in">
+      <label>터빈 휠<input id="jwheel"><span class="u">위 단위</span></label>
+      <label>샤프트<input id="jshaft"><span class="u">위 단위</span></label>
+      <label>PM 로터<input id="jrotor"><span class="u">위 단위</span></label>
+      <label>AMB 회전부<input id="jamb"><span class="u">위 단위</span></label>
+      <div class="hint">부품 값을 하나라도 넣으면 위 '합계' 칸에 합산값이 자동 표시됩니다 (미입력 부품은 0). 모두 지우면 직접 입력으로 돌아갑니다.</div>
+    </div></details>
+    <div class="auto" id="jnote"></div>
+
+    <div class="grp">터빈 축 동력</div>
+    <label><span>터빈 축 동력 P₀ (정격 속도, 부하 상실 순간 최대)<b class="rqm">*</b></span><input id="p0"><span class="u">kW</span></label>
+    <label>터빈 축 동력 P₁ (과속 한계 속도)<input id="p1" placeholder="공란=P₀"><span class="u">kW</span></label>
+
+    <div class="grp">무부하 손실</div>
+    <label><span>무부하 손실 L₀ (정격 속도)<b class="rqm">*</b></span><input id="l0"><span class="u">kW</span></label>
+    <label>무부하 손실 L₁ (과속 한계 속도)<input id="l1" placeholder="공란=L₀"><span class="u">kW</span></label>
+    <details><summary>손실 항목별로 입력 (풍손·AMB·철손·베어링)</summary><div class="in">
+      <label>정격 속도: 풍손<input id="lw0"><span class="u">kW</span></label>
+      <label>정격 속도: AMB<input id="la0"><span class="u">kW</span></label>
+      <label>정격 속도: 철손<input id="lf0"><span class="u">kW</span></label>
+      <label>정격 속도: 베어링<input id="lb0"><span class="u">kW</span></label>
+      <label>과속 한계: 풍손<input id="lw1"><span class="u">kW</span></label>
+      <label>과속 한계: AMB<input id="la1"><span class="u">kW</span></label>
+      <label>과속 한계: 철손<input id="lf1"><span class="u">kW</span></label>
+      <label>과속 한계: 베어링<input id="lb1"><span class="u">kW</span></label>
+      <div class="hint">항목을 하나라도 넣으면 위 L₀ / L₁ 칸에 합산값이 자동 표시됩니다 (미입력 항목은 0). 모두 지우면 직접 입력으로 돌아갑니다.</div>
+    </div></details>
+    <div class="auto" id="lnote"></div>
+
+    <div class="grp">전기 · 제동 허용</div>
+    <label>과속 한계 무부하 역기전력 (선간 RMS)<input id="bemf"><span class="u">V</span></label>
+    <details><summary>과속 정의 · 제동 허용 조건 (선택 — 입력하면 점검에 반영)</summary><div class="in">
+      <label>과속 트립 설정<input id="ctrip"><span class="u">rpm</span></label>
+      <label>기계적 허용 최대 속도<input id="cmech"><span class="u">rpm</span></label>
+      <label class="sel">DC-link 측 DBR 제동 적용
+        <select id="brkOK"><option value="">미확인</option><option value="yes">가능</option><option value="no">불가</option></select></label>
+      <label>제동 중 허용 최대 전류<input id="igen"><span class="u">A</span></label>
+      <label>제동 중 허용 시간<input id="tgen"><span class="u">s</span></label>
+    </div></details>
+  </div></div>
+
+  <div class="card c2">
+    <h2><span class="no n2">2</span>System Pkg. 설계 조건<em>응답시간 · 제동 방식</em></h2><div class="bd">
+    <label><span>보호 응답시간 (과속 검출+트립+밸브 닫힘)<b class="rqm">*</b></span><input id="tresp"><span class="u">s</span></label>
+    <label class="sel">제동 방식
+      <select id="mode"><option value="a">(a) 과속 한계까지 상승 후 제동</option><option value="b">(b) 정격 속도 유지, 즉시 제동</option></select></label>
+    <label>발전기+PCS 전기 변환 효율<input id="eta" value="100"><span class="u">%</span></label>
+    <div class="hint">100 % = 보수적 (소산 에너지 최대)</div>
+    <label>에너지 설계 여유<input id="mar" value="25"><span class="u">%</span></label>
+    <label>제동 발생 간격 (평균 전력용, 선택)<input id="intv"><span class="u">s</span></label>
+  </div></div>
+
+  <div class="card c3">
+    <h2><span class="no n3">3</span>PCS Maker 자료<em>초퍼 전압 · 전류</em></h2><div class="bd">
+    <label><span>브레이크 초퍼 동작 전압 V_on<b class="rqm">*</b></span><input id="von"><span class="u">V DC</span></label>
+    <label>브레이크 초퍼 최대 전류 (선택)<input id="imax"><span class="u">A</span></label>
+    <label>DC-link 허용 최대 전압 (선택)<input id="vmax"><span class="u">V DC</span></label>
+    <div class="hint">허용 최대 전압을 넣으면 저항 하한을 이 전압 기준(R ≥ V_max/I)으로 산정합니다.</div>
+  </div></div>
+</div>
+
+<!-- ===== 결과 ===== -->
+<div class="col res">
+  <div class="prn"><b id="ptTitle"></b><div id="ptSub" style="font-size:12px"></div></div>
+  <div class="card">
+    <h2>결과 <span class="chip" id="prog"></span><em id="curCase"></em></h2>
+    <div class="banner b-wait" id="banner">입력 대기</div>
+    <div class="sec" id="secT">주요 수치</div><div class="tiles" id="tiles"></div>
+    <div class="sec" id="secC">점검 항목</div><ul class="chk" id="checks"></ul>
+    <div class="sec" id="secV">부하 상실 후 속도 상승 (rpm–시간)</div><div class="curve" id="curveBox"><canvas id="cv" width="760" height="190"></canvas></div>
+  </div>
+  <div class="card"><div class="more">
+    <details><summary>계산에 사용된 입력값 (전수)</summary><table id="used"></table></details>
+    <details><summary>적용 계산식 · 가정 · 한계</summary>
+      <ul class="f">
+        <li>ω = 2π·rpm/60, 과속 한계 = 정격 × 과속 기준 %</li>
+        <li>축 동력 P와 손실 L은 정격→과속 한계 구간에서 선형 변화 (P₀→P₁, L₀→L₁). 공란이면 각각 P₀, L₀</li>
+        <li>가속시간 t_acc = ∫ J·ω / (P−L) dω (사다리꼴 2,000 구간). ΔKE = ½·J·(ω₁²−ω₀²)</li>
+        <li>관성 환산: J = GD²/4 (GD² 단위가 kgf·m²여도 수치 동일). kgf·m·s²는 ×9.80665</li>
+        <li>(a) E = (P₁−L₁)·(t_resp − t_acc), t_resp ≤ t_acc이면 0 · (b) E = (P₀−L₀)·t_resp</li>
+        <li>E_elec = E·η, 설계 에너지 = E_elec·(1+여유), P_peak = P순·η</li>
+        <li>R_max = V_on²/P_peak, 최대 전류 = P_peak/V_on, R_min = V/I_초퍼 (V = 허용 최대 전압 입력 시 그 값, 없으면 V_on)</li>
+        <li>DC-link 점검: V_on &gt; √2 × 역기전력(선간 RMS)</li>
+        <li>손실을 0으로 넣으면 가속시간은 짧고 소산 에너지는 크게 계산 → 안전 측. 손실을 넣으면 반대로 가속시간 길고 에너지 작음</li>
+        <li>한계: 부하 토크 즉시 0, 초퍼 응답 지연·DC-link 커패시터 흡수·PCS 전류 제한 미반영, 속도별 터빈 출력은 선형 가정, 밸브 닫힘 중 출력 감소 미반영(보수적). 저항 열용량은 저항 Maker 기준으로 확정</li>
+      </ul>
+    </details>
+    <details id="rr"><summary>업체별 요청 자료 (R&amp;R)</summary>
+      <table>
+        <tr><th colspan="2">터빈발전기 Maker → 위 ① 입력</th></tr>
+        <tr><td>관성</td><td>산정 범위(휠+샤프트+PM 로터+AMB 회전부)·단위 명기, 일부만 포함이면 부품별 값과 합산 값</td></tr>
+        <tr><td>축 동력</td><td>정격·과속 한계 속도별 부하 상실 순간 최대값, 산정 조건(밸브 전개 등), 가능하면 속도별 곡선</td></tr>
+        <tr><td>무부하 손실</td><td>풍손·AMB·철손·베어링 항목별, 두 속도 각각, 풍손 산정 조건(가스·압력·온도)</td></tr>
+        <tr><td>과속 정의</td><td>과속 트립 설정값과 기계적 허용 최대 속도 구분</td></tr>
+        <tr><td>제동 허용·역기전력</td><td>DBR 제동 적용 가능 여부, 허용 전류·시간, 과속 한계 무부하 역기전력(선간 RMS)</td></tr>
+        <tr><th colspan="2">System Pkg. Maker → ② 입력, 결과를 PCS Maker에 전달</th></tr>
+        <tr><td>입력</td><td>보호 응답시간, 부하 상실 시나리오·연간 발생 횟수, 과속 트립 설정값(Maker 정의와 정합)</td></tr>
+        <tr><td>전달</td><td>회생 에너지 양 [kJ], 지속시간 [s], 발생 빈도, 역기전력 → 업체 회신 후 재계산·승인</td></tr>
+        <tr><th colspan="2">PCS Maker → ③ 입력</th></tr>
+        <tr><td>입력</td><td>초퍼 동작 전압, 초퍼 최대 전류, DC-link 허용 최대 전압</td></tr>
+        <tr><td>회신 확인(미계산)</td><td>제동 제어 응답 지연, 제동 중 PCS 전류 제한, DBR 최종 사양(Ω, kJ, 연속 W, 과부하 — 저항 Maker 확인)</td></tr>
+      </table>
+    </details>
+  </div></div>
+</div>
+</main>
+
+<script>
+/* ===== CORE-BEGIN (순수 계산부: UI 없음, 테스트 대상) ===== */
+function num(v, name, opt){
+  if (v === '' || v === null || v === undefined){
+    if (opt) return null;
+    throw new Error(name + ': 값을 입력하세요');
+  }
+  var s = String(v).trim().replace(/,/g,'');
+  if (s === '' ) { if (opt) return null; throw new Error(name + ': 값을 입력하세요'); }
+  var x = Number(s);
+  if (!isFinite(x)) throw new Error(name + ': 숫자가 아닙니다');
+  return x;
+}
+function toJ(val, unit){
+  if (unit === 'J') return val;
+  if (unit === 'GD2') return val / 4;               // GD² [kg·m²] = GD² [kgf·m²] (수치 동일), J = GD²/4
+  if (unit === 'Jtech') return val * 9.80665;       // J [kgf·m·s²] → [kg·m²]
+  throw new Error('관성 단위 오류');
+}
+function accel(p){
+  // p: {n0,pct,J,P0,P1(null→P0),L0,L1(null→L0)}  단위 rpm,%,kg·m²,kW
+  if (!(p.n0 > 0)) throw new Error('정격 rpm은 0보다 커야 합니다');
+  if (!(p.pct > 100)) throw new Error('과속 기준은 100%를 초과해야 합니다');
+  if (!(p.J > 0)) throw new Error('관성은 0보다 커야 합니다');
+  var P0 = p.P0, P1 = (p.P1 === null || p.P1 === undefined) ? p.P0 : p.P1;
+  var L0 = p.L0, L1 = (p.L1 === null || p.L1 === undefined) ? p.L0 : p.L1;
+  var w0 = 2*Math.PI*p.n0/60, w1 = w0*p.pct/100, N = 2000, dw = (w1-w0)/N;
+  var f = function(w){
+    var x = (w-w0)/(w1-w0);
+    var net = ((P0 + (P1-P0)*x) - (L0 + (L1-L0)*x))*1000;
+    if (!(net > 0)) throw new Error('순 가속 동력(P축 − P손실) ≤ 0 구간이 있습니다');
+    return p.J*w/net;
+  };
+  var t = 0, curve = [{n:p.n0, t:0}], prev = f(w0);
+  for (var i=1;i<=N;i++){
+    var w = w0 + i*dw, cur = f(w);
+    t += 0.5*(prev+cur)*dw; prev = cur;
+    if (i % 20 === 0) curve.push({n: w*60/(2*Math.PI), t:t});
+  }
+  var dKE = 0.5*p.J*(w1*w1 - w0*w0)/1000;
+  var n1 = p.n0*p.pct/100;
+  return {t:t, J:p.J, dKE:dKE, n1:n1, avgAcc:(n1-p.n0)/t, net0:P0-L0, net1:P1-L1, curve:curve};
+}
+function dbr(a, q){
+  // q: {tresp,mode,Von,bemf|null,eta(%),Imax|null,Vmax|null,margin(%),interval|null}
+  if (!(q.tresp > 0)) throw new Error('보호 응답시간은 0보다 커야 합니다');
+  if (!(q.Von > 0)) throw new Error('초퍼 동작 전압은 0보다 커야 합니다');
+  if (!(q.eta > 0 && q.eta <= 100)) throw new Error('효율은 0 초과 100 이하이어야 합니다');
+  if (q.margin < 0) throw new Error('설계 여유는 0 이상이어야 합니다');
+  var eta = q.eta/100, r = {};
+  var Pnet = (q.mode === 'a') ? a.net1 : a.net0;       // kW
+  if (q.mode === 'a'){
+    r.E = (q.tresp <= a.t) ? 0 : Pnet*(q.tresp - a.t);  // kJ
+    r.dur = Math.max(0, q.tresp - a.t);
+  } else {
+    r.E = Pnet*q.tresp;
+    r.dur = q.tresp;
+  }
+  r.noBrake = (r.E === 0);
+  r.Eelec = r.E*eta;
+  r.Edesign = r.Eelec*(1 + q.margin/100);
+  r.Ppeak = Pnet*eta;                                   // kW
+  r.Rmax = q.Von*q.Von/(r.Ppeak*1000);
+  r.Ipk = r.Ppeak*1000/q.Von;
+  r.Vref = (q.Vmax !== null && q.Vmax !== undefined) ? q.Vmax : q.Von;   // R_min 기준 전압
+  r.Rmin = (q.Imax && q.Imax > 0) ? r.Vref/q.Imax : null;
+  r.infeasible = (r.Rmin !== null && r.Rmax < r.Rmin);
+  r.dcReq = (q.bemf !== null && q.bemf !== undefined) ? Math.SQRT2*q.bemf : null;
+  r.dcOk = (r.dcReq === null) ? null : (q.Von > r.dcReq);
+  r.vmaxOk = (q.Vmax === null || q.Vmax === undefined) ? null : (q.Vmax > q.Von);
+  r.Pavg = (q.interval && q.interval > 0) ? r.Eelec/q.interval : null;  // kW
+  return r;
+}
+/* ===== CORE-END ===== */
+
+/* ===== UI ===== */
+(function(){
+  if (typeof document === 'undefined') return;
+  var $ = function(id){return document.getElementById(id);};
+  function f(x,d){return x.toFixed(d);}
+  function g(x){return (Math.round(x*1e6)/1e6).toString();}
+  function esc(s){return String(s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});}
+
+  /* 항목 합산: 하나라도 입력되면 합산(미입력=0), 아니면 합계 칸 */
+  function sumOrTotal(ids, totId, name){
+    var vals = ids.map(function(i){return num($(i).value,name,true);});
+    if (vals.some(function(v){return v!==null;}))
+      return {v: vals.reduce(function(s,v){return s+(v||0);},0), basis:'항목 합산', parts:true};
+    var t = num($(totId).value,name,true);
+    return t===null ? null : {v:t, basis:'직접 입력'};
+  }
+
+  /* 부품·항목을 입력하면 합계 칸에 합산값을 표시(읽기 전용), 모두 비우면 직접 입력값 복원 */
+  var SUMS=[['jval',['jwheel','jshaft','jrotor','jamb']],['l0',['lw0','la0','lf0','lb0']],['l1',['lw1','la1','lf1','lb1']]];
+  function syncSums(){
+    SUMS.forEach(function(x){
+      var el=$(x[0]), vals;
+      try{vals=x[1].map(function(i){return num($(i).value,'',true);});}catch(e){return;}
+      if(vals.some(function(v){return v!==null;})){
+        if(!el.readOnly){el._dir=el.value;el.readOnly=true;el.classList.add('sum');}
+        el.value=g(vals.reduce(function(s,v){return s+(v||0);},0));
+      } else if(el.readOnly){
+        el.readOnly=false;el.classList.remove('sum');el.value=el._dir||'';el._dir='';
+      }
+    });
+  }
+  function directVal(id){var el=$(id);return el.readOnly?(el._dir||''):el.value;}
+  var LAST = null;
+  function run(){
+    var R = {status:'wait', head:'', sub:'', tiles:[], checks:[], used:[], curve:null};
+    var set = function(s,h,sub){R.status=s;R.head=h;R.sub=sub||'';};
+    $('n1note').textContent='';$('jnote').textContent='';$('lnote').textContent='';
+    try{
+      var u=$('junit').value;
+      var n0=num($('n0').value,'정격 rpm',true), pct=num($('pct').value,'과속 기준',true);
+      var jr=sumOrTotal(['jwheel','jshaft','jrotor','jamb'],'jval','관성');
+      var P0=num($('p0').value,'P₀',true), P1=num($('p1').value,'P₁',true);
+      var l0=sumOrTotal(['lw0','la0','lf0','lb0'],'l0','손실 L₀'), l1=sumOrTotal(['lw1','la1','lf1','lb1'],'l1','손실 L₁');
+      if (n0!==null&&pct!==null) $('n1note').textContent='→ 과속 한계 속도 '+f(n0*pct/100,0)+' rpm';
+      if (jr) $('jnote').textContent='→ 적용 J = '+g(toJ(jr.v,u))+' kg·m² ('+jr.basis+')';
+      if (l0) $('lnote').textContent='→ 적용 L₀ = '+g(l0.v)+' kW ('+l0.basis+')'+(l1?', L₁ = '+g(l1.v)+' kW ('+l1.basis+')':', L₁ = L₀');
+      var miss=[];
+      if(n0===null)miss.push('정격 rpm'); if(pct===null)miss.push('과속 기준'); if(!jr)miss.push('관성');
+      if(P0===null)miss.push('P₀'); if(!l0)miss.push('L₀(없으면 0)');
+      if (miss.length){ set('wait','입력 대기','필요: '+miss.join(', ')); return R; }
+
+      var p={n0:n0,pct:pct,J:toJ(jr.v,u),P0:P0,P1:P1,L0:l0.v,L1:l1?l1.v:null};
+      var a=accel(p); R.curve=a.curve;
+      R.tiles.push(['가속시간',f(a.t,3),'s'],['관성 J',f(a.J,3),'kg·m²'],['ΔKE',f(a.dKE,1),'kJ']);
+      R.used.push(['정격 회전수',g(n0)+' rpm','입력'],['과속 기준',g(pct)+' %','→ '+f(a.n1,0)+' rpm'],
+        ['관성',g(jr.v)+' ('+{J:'J kg·m²',GD2:'GD² kg·m²/kgf·m²',Jtech:'J kgf·m·s²'}[u]+')',jr.basis+' → J = '+g(p.J)+' kg·m²'],
+        ['P₀',g(P0)+' kW','입력'],['P₁',g(P1===null?P0:P1)+' kW',P1===null?'공란 → P₀':'입력'],
+        ['L₀',g(l0.v)+' kW',l0.basis],['L₁',g(l1?l1.v:l0.v)+' kW',l1?l1.basis:'공란 → L₀']);
+
+      // 과속 정의 점검 (선택)
+      var mech=num($('cmech').value,'기계적 허용 최대 속도',true), trip=num($('ctrip').value,'과속 트립 설정',true);
+      R.checks.push(mech===null?['na','과속 한계 ≤ 기계적 허용 최대 속도 — 미입력']:
+        (a.n1<=mech?['ok','과속 한계 '+f(a.n1,0)+' rpm ≤ 기계적 허용 '+f(mech,0)+' rpm']:['ng','과속 한계 '+f(a.n1,0)+' rpm > 기계적 허용 '+f(mech,0)+' rpm']));
+      R.checks.push(trip===null?['na','과속 트립 설정 = 계산 과속 한계 — 미입력']:
+        (Math.abs(trip-a.n1)<=1?['ok','과속 트립 설정 = 계산 과속 한계 ('+f(trip,0)+' rpm)']:['wn','과속 트립 '+f(trip,0)+' rpm ≠ 계산 과속 한계 '+f(a.n1,0)+' rpm — Maker 과속 정의 확인']));
+      if (trip!==null&&mech!==null&&trip>mech) R.checks.push(['ng','과속 트립 설정이 기계적 허용 최대 속도보다 높음']);
+
+      var tresp=num($('tresp').value,'보호 응답시간',true), Von=num($('von').value,'초퍼 동작 전압',true);
+      if (tresp===null||Von===null){
+        var m2=[];if(tresp===null)m2.push('보호 응답시간');if(Von===null)m2.push('초퍼 동작 전압');
+        set('wait','가속시간 '+f(a.t,3)+' s','DBR 선정에 필요: '+m2.join(', ')); LAST=R; return R;
+      }
+      var q={tresp:tresp,mode:$('mode').value,Von:Von,bemf:num($('bemf').value,'역기전력',true),
+        eta:num($('eta').value,'효율'),Imax:num($('imax').value,'초퍼 최대 전류',true),Vmax:num($('vmax').value,'DC-link 허용 최대 전압',true),
+        margin:num($('mar').value,'설계 여유'),interval:num($('intv').value,'제동 발생 간격',true)};
+      var igen=num($('igen').value,'허용 전류',true), tgen=num($('tgen').value,'허용 시간',true), brk=$('brkOK').value;
+      var r=dbr(a,q);
+
+      R.key=['설계','저항','최대'];R.tiles=[['가속시간',f(a.t,3),'s'],['소산 에너지',f(r.E,1),'kJ'],['설계 에너지 (+'+g(q.margin)+'%)',f(r.Edesign,1),'kJ'],
+               ['최대 소산 전력',f(r.Ppeak,1),'kW'],['저항 최대 전류',f(r.Ipk,0),'A'],['제동 지속시간',f(r.dur,3),'s']];
+      if (r.Pavg!==null) R.tiles.push(['평균 전력',f(r.Pavg,3),'kW']);
+
+      // 판정
+      var rtxt = r.Rmin===null ? 'R ≤ '+f(r.Rmax,3)+' Ω' : f(r.Rmin,3)+' Ω ≤ R ≤ '+f(r.Rmax,3)+' Ω';
+      if (r.infeasible){
+        set('ng','선정 불가 — R_max '+f(r.Rmax,3)+' Ω < R_min '+f(r.Rmin,3)+' Ω','초퍼 전류 부족: 필요 '+f(r.Ipk,0)+' A > 초퍼 최대 '+f(q.Imax,0)+' A');
+      } else if (r.noBrake){
+        set('ok','제동 불필요','응답시간 '+f(tresp,3)+' s ≤ 가속시간 '+f(a.t,3)+' s — 과속 한계 도달 전에 밸브 닫힘');
+      } else if (r.Rmin===null){
+        set('wn','저항 R ≤ '+f(r.Rmax,3)+' Ω','하한 미확인 — 초퍼 최대 전류 입력 필요');
+      } else set('ok','저항 R = '+rtxt,'설계 에너지 '+f(r.Edesign,1)+' kJ · 최대 전력 '+f(r.Ppeak,1)+' kW');
+
+      // 점검 목록
+      R.checks.push(r.dcOk===null?['na','DC-link: V_on > √2×역기전력 — 역기전력 미입력']:
+        (r.dcOk?['ok','DC-link: V_on '+f(Von,0)+' V > √2×'+g(q.bemf)+' = '+f(r.dcReq,0)+' V']:['ng','DC-link: V_on '+f(Von,0)+' V ≤ √2×'+g(q.bemf)+' = '+f(r.dcReq,0)+' V (초퍼 상시 동작 우려)']));
+      R.checks.push(r.vmaxOk===null?['na','V_on < DC-link 허용 최대 전압 — 미입력']:
+        (r.vmaxOk?['ok','V_on '+f(Von,0)+' V < 허용 최대 '+f(q.Vmax,0)+' V (R_min은 허용 최대 전압 기준)']:['ng','V_on '+f(Von,0)+' V ≥ 허용 최대 '+f(q.Vmax,0)+' V']));
+      R.checks.push(brk==='yes'?['ok','발전기 Maker: DBR 제동 적용 가능']:(brk==='no'?['ng','발전기 Maker: DBR 제동 적용 불가 — 제동 방식 재검토']:['na','발전기 Maker DBR 제동 적용 여부 — 미확인']));
+      R.checks.push(igen===null?['na','최대 전류 ≤ 발전기 허용 전류 — 미입력']:
+        (r.Ipk<=igen?['ok','최대 전류 '+f(r.Ipk,0)+' A ≤ 허용 '+f(igen,0)+' A']:['ng','최대 전류 '+f(r.Ipk,0)+' A > 허용 '+f(igen,0)+' A']));
+      R.checks.push(tgen===null?['na','제동 지속시간 ≤ 발전기 허용 시간 — 미입력']:
+        (r.dur<=tgen?['ok','제동 지속시간 '+f(r.dur,3)+' s ≤ 허용 '+f(tgen,3)+' s']:['ng','제동 지속시간 '+f(r.dur,3)+' s > 허용 '+f(tgen,3)+' s']));
+      if (R.checks.some(function(c){return c[0]==='ng';}) && R.status!=='ng'){ R.status='ng'; R.sub='불합격 점검 항목 있음 — 아래 목록 확인'+(R.sub?' · '+R.sub:''); }
+
+      R.used.push(['보호 응답시간',g(tresp)+' s','입력'],['제동 방식',q.mode==='a'?'(a) 과속 한계까지 상승 후 제동':'(b) 정격 속도 유지','선택'],
+        ['변환 효율 η',g(q.eta)+' %','입력'],['설계 여유',g(q.margin)+' %','입력'],
+        ['V_on',g(Von)+' V','입력'],['초퍼 최대 전류',q.Imax===null?'—':g(q.Imax)+' A',q.Imax===null?'미입력 → R_min 미산정':'입력'],
+        ['DC-link 허용 최대 전압',q.Vmax===null?'—':g(q.Vmax)+' V',q.Vmax===null?'미입력 → R_min은 V_on 기준':'입력 → R_min 기준 전압'],
+        ['역기전력',q.bemf===null?'—':g(q.bemf)+' V',q.bemf===null?'미입력 → DC-link 점검 생략':'입력'],
+        ['제동 발생 간격',q.interval===null?'—':g(q.interval)+' s',q.interval===null?'미입력 → 평균 전력 생략':'입력']);
+      LAST=R;
+    }catch(e){ set('ng',esc(e.message),''); R.tiles=[];R.checks=[]; }
+    return R;
+  }
+
+  function render(){
+    syncSums();
+    var R=run();
+    var b=$('banner'); b.className='banner b-'+R.status;
+    b.innerHTML=R.head+(R.sub?'<small>'+R.sub+'</small>':'');
+    $('tiles').innerHTML=R.tiles.map(function(t,i){return '<div class="tile'+(R.key&&R.key.indexOf(t[0].split(' ')[0])>=0?' k':'')+'"><span>'+t[0]+'</span><b>'+t[1]+'</b><i>'+t[2]+'</i></div>';}).join('');
+    var ic={ok:'✔',ng:'✖',wn:'▲',na:'–'};
+    $('checks').innerHTML=R.checks.map(function(c){return '<li class="c-'+c[0]+'"><b>'+ic[c[0]]+'</b><span>'+esc(c[1])+'</span></li>';}).join('');
+    $('used').innerHTML=R.used.length?'<tr><th>항목</th><th>값</th><th>적용 근거</th></tr>'+R.used.map(function(u){return '<tr><td>'+u[0]+'</td><td class="n">'+u[1]+'</td><td>'+u[2]+'</td></tr>';}).join(''):'';
+    var vis=function(id,on){$(id).style.display=on?'':'none';};
+    vis('secT',R.tiles.length>0);vis('tiles',R.tiles.length>0);vis('secC',R.checks.length>0);vis('checks',R.checks.length>0);
+    vis('secV',!!R.curve);vis('curveBox',!!R.curve);
+    draw(R.curve); progress();
+  }
+  function progress(){
+    var ok=0,tot=7,has=function(id){return $(id).value.trim()!=='';};
+    var jOk=has('jval')||['jwheel','jshaft','jrotor','jamb'].some(has), lOk=has('l0')||['lw0','la0','lf0','lb0'].some(has);
+    var st={n0:has('n0'),pct:has('pct'),jval:jOk,p0:has('p0'),l0:lOk,tresp:has('tresp'),von:has('von')};
+    Object.keys(st).forEach(function(k){if(st[k])ok++;$(k).classList.toggle('need',!st[k]);});
+    var c=$('prog');c.textContent='필수 입력 '+ok+'/'+tot;c.className='chip'+(ok===tot?' full':'');
+  }
+
+  function draw(curve){
+    var c=$('cv'), gx=c.getContext('2d'), W=c.width, H=c.height, m=54;
+    gx.clearRect(0,0,W,H); if(!curve||curve.length<2) return;
+    gx.strokeStyle='#999'; gx.fillStyle='#444'; gx.font='11px sans-serif';
+    var tmax=curve[curve.length-1].t, nmin=curve[0].n, nmax=curve[curve.length-1].n;
+    gx.beginPath(); gx.moveTo(m,6); gx.lineTo(m,H-m+6); gx.lineTo(W-10,H-m+6); gx.stroke();
+    var X=function(t){return m+(W-m-14)*t/tmax;}, Y=function(n){return (H-m+6)-(H-m-4)*(n-nmin)/(nmax-nmin);};
+    gx.strokeStyle='#1f5fbf'; gx.lineWidth=2; gx.beginPath();
+    curve.forEach(function(p,i){ i?gx.lineTo(X(p.t),Y(p.n)):gx.moveTo(X(p.t),Y(p.n)); }); gx.stroke();
+    gx.lineWidth=1; gx.fillText(f(nmin,0)+' rpm',2,H-m+2); gx.fillText(f(nmax,0)+' rpm',2,14);
+    gx.fillText('0 s',m-6,H-m+20); gx.fillText(f(tmax,3)+' s',W-56,H-m+22);
+  }
+
+  /* ---- 케이스 관리 ---- */
+  var IDS=['n0','pct','junit','jval','jwheel','jshaft','jrotor','jamb','p0','p1','l0','l1','lw0','la0','lf0','lb0','lw1','la1','lf1','lb1',
+           'bemf','ctrip','cmech','brkOK','igen','tgen','tresp','mode','eta','mar','intv','von','imax','vmax'];
+  var KEY='tmacc_dbr_cases', store={};
+  function lsGet(){try{return JSON.parse(localStorage.getItem(KEY)||'{}');}catch(e){return {};}}
+  function lsSet(){try{localStorage.setItem(KEY,JSON.stringify(store));return true;}catch(e){return false;}}
+  function snap(){var o={cname:$('cname').value};IDS.forEach(function(i){o[i]=(i==='jval'||i==='l0'||i==='l1')?directVal(i):$(i).value;});return o;}
+  function setTitle(t){$('cname').value=t;$('curCase').textContent=t?'케이스: '+t:'';}
+  function apply(o){IDS.forEach(function(i){if(o[i]!==undefined)$(i).value=o[i];});setTitle(o.cname||'');render();}
+  function refreshList(sel){
+    var L=$('caseList'),names=Object.keys(store);L.innerHTML='';
+    if(!names.length){var op=document.createElement('option');op.textContent='(저장된 케이스 없음)';op.value='';L.appendChild(op);}
+    names.forEach(function(n){var op=document.createElement('option');op.value=n;op.textContent=n;L.appendChild(op);});
+    if(sel&&store[sel])L.value=sel;
+  }
+  function askTitle(){
+    var t=window.prompt('케이스 제목 (출력·저장 구분용 요약 제목)',$('cname').value||'');
+    t=(t||'').trim();if(t)setTitle(t);return t;
+  }
+  $('cSave').onclick=function(){var n=askTitle();if(!n)return;store[n]=snap();if(!lsSet())alert('브라우저 저장소를 사용할 수 없습니다. 파일 저장을 사용하세요.');refreshList(n);};
+  $('cLoad').onclick=function(){var n=$('caseList').value;if(n&&store[n])apply(store[n]);};
+  $('cDel').onclick=function(){var n=$('caseList').value;if(n&&store[n]&&confirm('"'+n+'" 케이스를 삭제할까요?')){delete store[n];lsSet();refreshList();}};
+  $('cNew').onclick=function(){
+    SUMS.forEach(function(x){var e=$(x[0]);e.readOnly=false;e.classList.remove('sum');e._dir='';});
+    IDS.forEach(function(i){var e=$(i);if(e.tagName==='SELECT')e.selectedIndex=0;else e.value='';});
+    $('eta').value='100';$('mar').value='25';setTitle('');render();
+  };
+  $('cExp').onclick=function(){
+    var n=askTitle()||'case', a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([JSON.stringify({name:n,data:snap()},null,2)],{type:'application/json'}));
+    a.download='TMacc_'+n.replace(/[\\/:*?"<>|\s]+/g,'_')+'.json';a.click();URL.revokeObjectURL(a.href);
+  };
+  $('cImp').onclick=function(){$('cFile').click();};
+  $('cFile').onchange=function(){
+    var fl=this.files[0];if(!fl)return;var rd=new FileReader();
+    rd.onload=function(){try{var j=JSON.parse(rd.result);apply(j.data||j);}catch(e){alert('파일을 읽을 수 없습니다');}};
+    rd.readAsText(fl);this.value='';
+  };
+  $('ref').onclick=function(){
+    $('cNew').onclick();
+    var v={n0:8000,pct:115,junit:'J',jval:0.17,p0:250,l0:10,bemf:504,tresp:0.5,mode:'a',von:800,imax:400};
+    Object.keys(v).forEach(function(k){$(k).value=v[k];});
+    setTitle('예시: md 2-3장 기준 케이스 (가정값, 프로젝트 확정값 아님)');render();
+  };
+  $('prn').onclick=function(){
+    var t=$('cname').value.trim()||askTitle();
+    $('ptTitle').textContent=(t||'(케이스 제목 미입력)')+' — TMacc_DBR_sel 계산 결과';
+    var d=new Date();$('ptSub').textContent='출력일 '+d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)+' · 1차 사이징용 (가정·한계는 "적용 계산식" 참조)';
+    var ds=[].slice.call(document.querySelectorAll('.res details')),st=ds.map(function(x){return x.open;});
+    ds.forEach(function(x){if(x.id!=='rr')x.open=true;});
+    var old=document.title;document.title=t||'TMacc_DBR_sel';window.print();document.title=old;
+    ds.forEach(function(x,i){x.open=st[i];});
+  };
+
+  document.querySelectorAll('.in-col input,.in-col select').forEach(function(el){el.addEventListener('input',render);el.addEventListener('change',render);});
+  store=lsGet();refreshList();setTitle('');render();
+})();
+</script>
+</body>
+</html>

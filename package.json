@@ -1,0 +1,7 @@
+{
+  "name": "tmacc-dbr-sel",
+  "private": true,
+  "description": "터빈발전기 가속시간 및 PCS DBR 선정 계산 (단일 HTML)",
+  "scripts": { "test": "node test/core.test.js && node test/ui.test.js" },
+  "devDependencies": { "jsdom": "^26.0.0" }
+}
