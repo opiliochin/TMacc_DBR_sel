@@ -6,7 +6,7 @@
 <title>TMacc_DBR_sel — 가속시간 · DBR 선정</title>
 <style>
   :root{--bg:#eef1f6;--card:#fff;--line:#d5dbe5;--ink:#18212f;--sub:#5b6678;--acc:#1f5fbf;--ok:#12753a;--ng:#b3261e;--wn:#a15c00;
-        --c1:#1f5fbf;--c2:#0f8a7a;--c3:#7a4fc2}
+        --c1:#1f5fbf;--c2:#0f8a7a;--c3:#7a4fc2;--c4:#c26a1f}
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Malgun Gothic","Segoe UI",sans-serif}
   header{background:#12223a;color:#fff;padding:10px 22px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;position:sticky;top:0;z-index:5}
@@ -26,10 +26,10 @@
   .card h2{margin:0;padding:11px 16px;font-size:16px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);background:#f7f9fc}
   .card h2 em{font-style:normal;font-weight:400;font-size:12.5px;color:var(--sub);margin-left:auto;text-align:right}
   .no{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;color:#fff;font-size:14px;font-weight:700;flex:none}
-  .n1{background:var(--c1)}.n2{background:var(--c2)}.n3{background:var(--c3)}
-  .c1 h2{border-top:4px solid var(--c1)}.c2 h2{border-top:4px solid var(--c2)}.c3 h2{border-top:4px solid var(--c3)}
+  .n1{background:var(--c1)}.n2{background:var(--c2)}.n3{background:var(--c3)}.n4{background:var(--c4)}
+  .c1 h2{border-top:4px solid var(--c1)}.c2 h2{border-top:4px solid var(--c2)}.c3 h2{border-top:4px solid var(--c3)}.c4 h2{border-top:4px solid var(--c4)}
   .grp{margin:16px 0 5px;padding:3px 0 4px 9px;font-size:15px;font-weight:800;color:var(--ink);border-left:4px solid var(--cc,#1f5fbf);border-bottom:1px solid #e4e8ef}
-  .c1{--cc:var(--c1)}.c2{--cc:var(--c2)}.c3{--cc:var(--c3)}
+  .c1{--cc:var(--c1)}.c2{--cc:var(--c2)}.c3{--cc:var(--c3)}.c4{--cc:var(--c4)}
   .grp:first-child{margin-top:8px}
   label{display:grid;grid-template-columns:1fr 124px 52px;gap:8px;align-items:center;margin:5px 0;font-size:14px}
   label .u{color:var(--sub);font-size:13px}
@@ -55,6 +55,7 @@
   .banner{margin:14px 16px 0;border-radius:10px;padding:16px 18px;font-weight:800;font-size:22px;line-height:1.3;border:2px solid}
   .b-wait{background:#f1f3f7;color:var(--sub);border-color:#d5dbe5;font-size:16px;font-weight:700}
   .b-ok{background:#e6f5ec;color:var(--ok);border-color:#8fd0aa}
+  .b-pre{background:#e8f0fd;color:#1b4a9c;border-color:#9bbdf0}
   .b-wn{background:#fff3dc;color:var(--wn);border-color:#ecc77c}
   .b-ng{background:#fde9e7;color:var(--ng);border-color:#eaa39d}
   .banner small{display:block;font-weight:500;font-size:13.5px;margin-top:5px;color:inherit;opacity:.92}
@@ -155,18 +156,25 @@
       <label class="sel">DC-link 측 DBR 제동 적용
         <select id="brkOK"><option value="">미확인</option><option value="yes">가능</option><option value="no">불가</option></select></label>
       <label>제동 중 허용 최대 전류<input id="igen"><span class="u">A</span></label>
+      <label class="sel">허용 전류의 종류
+        <select id="igtype"><option value="">미확인</option><option value="dc">DC-link 전류</option><option value="ac">AC 상전류</option></select></label>
+      <label>제동 중 허용 최대 토크<input id="tqmax"><span class="u">N·m</span></label>
       <label>제동 중 허용 시간<input id="tgen"><span class="u">s</span></label>
     </div></details>
   </div></div>
 
   <div class="card c2">
     <h2><span class="no n2">2</span>System Pkg. 설계 조건<em>응답시간 · 제동 방식</em></h2><div class="bd">
-    <label><span>보호 응답시간 (과속 검출+트립+밸브 닫힘)<b class="rqm">*</b></span><input id="tresp"><span class="u">s</span></label>
+    <label><span>보호 응답시간<b class="rqm">*</b></span><input id="tresp"><span class="u">s</span></label>
+    <div class="hint">부하 상실 시점부터 <b>유효 터빈 축동력이 소멸하는 시점</b>까지 (검출·트립·밸브 닫힘 + 잔류 증기 구동시간 포함)</div>
     <label class="sel">제동 방식
-      <select id="mode"><option value="a">(a) 과속 한계까지 상승 후 제동</option><option value="b">(b) 정격 속도 유지, 즉시 제동</option></select></label>
+      <select id="mode"><option value="max">보수 채택 (a·b 중 큰 쪽)</option><option value="a">(a) 과속 한계까지 상승 후 제동</option><option value="b">(b) 정격 속도 유지, 즉시 제동</option></select></label>
+    <label class="sel">정격 속도까지 감속 에너지
+      <select id="decel"><option value="no">미포함</option><option value="yes">포함 (½J(ω²−ω₀²))</option></select></label>
     <label>발전기+PCS 전기 변환 효율<input id="eta" value="100"><span class="u">%</span></label>
     <div class="hint">100 % = 보수적 (소산 에너지 최대)</div>
     <label>에너지 설계 여유<input id="mar" value="25"><span class="u">%</span></label>
+    <label>제동 전력 설계 여유<input id="pmar" value="0"><span class="u">%</span></label>
     <label>제동 발생 간격 (평균 전력용, 선택)<input id="intv"><span class="u">s</span></label>
   </div></div>
 
@@ -176,6 +184,24 @@
     <label>브레이크 초퍼 최대 전류 (선택)<input id="imax"><span class="u">A</span></label>
     <label>DC-link 허용 최대 전압 (선택)<input id="vmax"><span class="u">V DC</span></label>
     <div class="hint">허용 최대 전압을 넣으면 저항 하한을 이 전압 기준(R ≥ V_max/I)으로 산정합니다.</div>
+    <details><summary>제동 동작 상세 (선택 — 응답 지연·최소 전압·듀티·최소 저항)</summary><div class="in">
+      <label>초퍼 응답 지연 (과속 도달 후 제동 개시까지)<input id="dly"><span class="u">s</span></label>
+      <label>제동 중 최소 유효 DC-link 전압<input id="vbr" placeholder="공란=V_on"><span class="u">V DC</span></label>
+      <label>초퍼 최대 듀티<input id="dmax" placeholder="공란=100"><span class="u">%</span></label>
+      <label>PCS 최소 허용 저항 R_PCS,min<input id="rpcs"><span class="u">Ω</span></label>
+    </div></details>
+  </div></div>
+
+  <div class="card c4">
+    <h2><span class="no n4">4</span>제동저항(DBR) Maker · 선정안<em>저항값 · 에너지 · 열정격</em></h2><div class="bd">
+    <label>선정 저항 R (공칭)<input id="rsel"><span class="u">Ω</span></label>
+    <label>저항 공차<input id="tol" placeholder="공란=0"><span class="u">± %</span></label>
+    <label>단발 허용 에너지<input id="er"><span class="u">kJ</span></label>
+    <label>펄스 허용 전력<input id="ppul"><span class="u">kW</span></label>
+    <label>펄스 허용 시간<input id="tpul"><span class="u">s</span></label>
+    <label>연속 정격 전력<input id="pcont"><span class="u">kW</span></label>
+    <label>냉각시간 (재제동까지)<input id="tcool"><span class="u">s</span></label>
+    <div class="hint">모두 선택 입력. 입력한 항목만 점검에 반영됩니다. 공차는 R 허용 범위에도 반영됩니다.</div>
   </div></div>
 </div>
 
@@ -190,6 +216,7 @@
     <div class="sec" id="secV">부하 상실 후 속도 상승 (rpm–시간)</div><div class="curve" id="curveBox"><canvas id="cv" width="760" height="190"></canvas></div>
   </div>
   <div class="card"><div class="more">
+    <details open id="cmpD"><summary>제동 방식 비교 · 손실 민감도</summary><div id="cmp"></div></details>
     <details><summary>계산에 사용된 입력값 (전수)</summary><table id="used"></table></details>
     <details><summary>적용 계산식 · 가정 · 한계</summary>
       <ul class="f">
@@ -197,12 +224,16 @@
         <li>축 동력 P와 손실 L은 정격→과속 한계 구간에서 선형 변화 (P₀→P₁, L₀→L₁). 공란이면 각각 P₀, L₀</li>
         <li>가속시간 t_acc = ∫ J·ω / (P−L) dω (사다리꼴 2,000 구간). ΔKE = ½·J·(ω₁²−ω₀²)</li>
         <li>관성 환산: J = GD²/4 (GD² 단위가 kgf·m²여도 수치 동일). kgf·m·s²는 ×9.80665</li>
-        <li>(a) E = (P₁−L₁)·(t_resp − t_acc), t_resp ≤ t_acc이면 0 · (b) E = (P₀−L₀)·t_resp</li>
-        <li>E_elec = E·η, 설계 에너지 = E_elec·(1+여유), P_peak = P순·η</li>
-        <li>R_max = V_on²/P_peak, 최대 전류 = P_peak/V_on, R_min = V/I_초퍼 (V = 허용 최대 전압 입력 시 그 값, 없으면 V_on)</li>
-        <li>DC-link 점검: V_on &gt; √2 × 역기전력(선간 RMS)</li>
+        <li>(a) 상승 후 제동: 제동 개시 t_b = t_acc + t_delay, E = (P₁−L₁)·(t_resp − t_b) · (b) 즉시 제동: t_b = t_delay, E = (P₀−L₀)·(t_resp − t_b) · t_resp ≤ t_b이면 0. t_b 이후 속도는 과속 한계의 순 동력 일정 가정(ω² = ω₁² + 2·P순·t/J)</li>
+        <li>'보수 채택'은 (a)(b) 중 설계 에너지가 큰 쪽, 전력·지속·속도·토크는 각각 큰 값. 정격 복귀 감속 포함 시 E += ½J(ω_b² − ω₀²)</li>
+        <li>E_elec = E·η, 설계 에너지 = E_elec·(1+에너지 여유), 설계 제동 전력 P_des = P순·η·(1+전력 여유)</li>
+        <li>R_max = D_max·V_br²/P_des (D_max 기본 100 %, V_br 기본 V_on), R_min = max(V/I_초퍼, R_PCS,min) (V = 허용 최대 전압 입력 시 그 값, 없으면 V_on)</li>
+        <li>저항 공차 ±tol: 공칭 R 범위 = [R_min/(1−tol), R_max/(1+tol)]</li>
+        <li>요구 평균 DC 전류 = P_des/V_br (순시 전류 V/R과 구분: 순시 = V/R, 필요 듀티 = P_des·R/V_br²). 선정 R은 순시 최대 전류 V_ref/(R(1−tol))와 듀티로 점검</li>
+        <li>필요 제동토크 T = P순/ω (과속 시 유지 속도 기준) · DC-link 점검: V_on &gt; √2 × 역기전력(선간 RMS)</li>
         <li>손실을 0으로 넣으면 가속시간은 짧고 소산 에너지는 크게 계산 → 안전 측. 손실을 넣으면 반대로 가속시간 길고 에너지 작음</li>
-        <li>한계: 부하 토크 즉시 0, 초퍼 응답 지연·DC-link 커패시터 흡수·PCS 전류 제한 미반영, 속도별 터빈 출력은 선형 가정, 밸브 닫힘 중 출력 감소 미반영(보수적). 저항 열용량은 저항 Maker 기준으로 확정</li>
+        <li>순 동력(P−L)이 선형 구간에서 0이 되면 과속 한계에 도달하지 않는 것으로 보고 평형 속도를 표시 (가속시간·DBR 산정 안 함)</li>
+        <li>한계: 부하 토크 즉시 0, DC-link 커패시터 흡수·PCS 전류 제한 미반영, 속도별 터빈 출력·손실은 선형 가정, 밸브 닫힘 중 출력 감소는 t_resp 정의로 처리, 감속 구간 피크 전력 미모델. 저항 열용량·펄스 정격은 저항 Maker 기준으로 확정. 이 도구의 결과는 1차 사이징이며 최종 적합 판정이 아님</li>
       </ul>
     </details>
     <details id="rr"><summary>업체별 요청 자료 (R&amp;R)</summary>
@@ -217,8 +248,8 @@
         <tr><td>입력</td><td>보호 응답시간, 부하 상실 시나리오·연간 발생 횟수, 과속 트립 설정값(Maker 정의와 정합)</td></tr>
         <tr><td>전달</td><td>회생 에너지 양 [kJ], 지속시간 [s], 발생 빈도, 역기전력 → 업체 회신 후 재계산·승인</td></tr>
         <tr><th colspan="2">PCS Maker → ③ 입력</th></tr>
-        <tr><td>입력</td><td>초퍼 동작 전압, 초퍼 최대 전류, DC-link 허용 최대 전압</td></tr>
-        <tr><td>회신 확인(미계산)</td><td>제동 제어 응답 지연, 제동 중 PCS 전류 제한, DBR 최종 사양(Ω, kJ, 연속 W, 과부하 — 저항 Maker 확인)</td></tr>
+        <tr><td>입력</td><td>초퍼 동작 전압, 초퍼 최대 전류, DC-link 허용 최대 전압, 응답 지연, 제동 중 최소 유효 전압, 최대 듀티, 최소 허용 저항</td></tr>
+        <tr><td>회신 확인</td><td>제동 중 PCS 전류 제한, DBR 최종 사양(Ω, kJ, 펄스 W·s, 연속 W, 냉각시간)은 저항 Maker가 ④에 회신</td></tr>
       </table>
     </details>
   </div></div>
@@ -238,65 +269,128 @@ function num(v, name, opt){
   if (!isFinite(x)) throw new Error(name + ': 숫자가 아닙니다');
   return x;
 }
+function dv(v, d){ return (v === null || v === undefined) ? d : v; }
 function toJ(val, unit){
   if (unit === 'J') return val;
   if (unit === 'GD2') return val / 4;               // GD² [kg·m²] = GD² [kgf·m²] (수치 동일), J = GD²/4
   if (unit === 'Jtech') return val * 9.80665;       // J [kgf·m·s²] → [kg·m²]
   throw new Error('관성 단위 오류');
 }
+var RPM2W = 2*Math.PI/60;
+
+/* 가속시간. p: {n0,pct,J,P0,P1(null→P0),L0,L1(null→L0)}  단위 rpm,%,kg·m²,kW
+   순 가속 동력이 정격 속도에서 ≤0 이면 가속 없음, 과속 한계 전에 ≤0 이 되면 평형 속도를 돌려준다(reach:false). */
 function accel(p){
-  // p: {n0,pct,J,P0,P1(null→P0),L0,L1(null→L0)}  단위 rpm,%,kg·m²,kW
   if (!(p.n0 > 0)) throw new Error('정격 rpm은 0보다 커야 합니다');
   if (!(p.pct > 100)) throw new Error('과속 기준은 100%를 초과해야 합니다');
   if (!(p.J > 0)) throw new Error('관성은 0보다 커야 합니다');
-  var P0 = p.P0, P1 = (p.P1 === null || p.P1 === undefined) ? p.P0 : p.P1;
-  var L0 = p.L0, L1 = (p.L1 === null || p.L1 === undefined) ? p.L0 : p.L1;
-  var w0 = 2*Math.PI*p.n0/60, w1 = w0*p.pct/100, N = 2000, dw = (w1-w0)/N;
+  var P0 = p.P0, P1 = dv(p.P1, p.P0), L0 = p.L0, L1 = dv(p.L1, p.L0);
+  var w0 = p.n0*RPM2W, w1 = w0*p.pct/100, N = 2000, dw = (w1-w0)/N;
+  var n1 = p.n0*p.pct/100;
+  var out = {n0:p.n0, n1:n1, w0:w0, w1:w1, J:p.J, net0:P0-L0, net1:P1-L1, P0:P0, P1:P1, L0:L0, L1:L1};
+  var netW0 = (P0-L0)*1000, netW1 = (P1-L1)*1000;
+  if (!(netW0 > 0)){ out.reach = false; out.nEq = p.n0; out.noAccel = true; return out; }
+  if (!(netW1 > 0)){                                   // 순 동력이 선형으로 0 이 되는 지점 = 평형 속도
+    var xs = netW0/(netW0-netW1);
+    out.reach = false; out.nEq = p.n0 + (n1-p.n0)*xs; return out;
+  }
   var f = function(w){
     var x = (w-w0)/(w1-w0);
-    var net = ((P0 + (P1-P0)*x) - (L0 + (L1-L0)*x))*1000;
-    if (!(net > 0)) throw new Error('순 가속 동력(P축 − P손실) ≤ 0 구간이 있습니다');
-    return p.J*w/net;
+    return p.J*w/((netW0 + (netW1-netW0)*x));
   };
-  var t = 0, curve = [{n:p.n0, t:0}], prev = f(w0);
+  var tArr = [0], wArr = [w0], t = 0, prev = f(w0), curve = [{n:p.n0, t:0}];
   for (var i=1;i<=N;i++){
     var w = w0 + i*dw, cur = f(w);
     t += 0.5*(prev+cur)*dw; prev = cur;
-    if (i % 20 === 0) curve.push({n: w*60/(2*Math.PI), t:t});
+    tArr.push(t); wArr.push(w);
+    if (i % 20 === 0) curve.push({n: w/RPM2W, t:t});
   }
-  var dKE = 0.5*p.J*(w1*w1 - w0*w0)/1000;
-  var n1 = p.n0*p.pct/100;
-  return {t:t, J:p.J, dKE:dKE, n1:n1, avgAcc:(n1-p.n0)/t, net0:P0-L0, net1:P1-L1, curve:curve};
+  out.reach = true; out.t = t; out.tArr = tArr; out.wArr = wArr; out.curve = curve;
+  out.dKE = 0.5*p.J*(w1*w1 - w0*w0)/1000;
+  out.avgAcc = (n1-p.n0)/t;
+  return out;
 }
+/* 부하 상실 후 t 초 시점의 회전수. 과속 한계 이후는 한계 속도의 순 동력이 일정하다고 가정 */
+function speedAt(a, t){
+  if (t <= 0) return a.n0;
+  if (t >= a.t){ return Math.sqrt(a.w1*a.w1 + 2*a.net1*1000*(t-a.t)/a.J)/RPM2W; }
+  var lo = 0, hi = a.tArr.length-1;
+  while (hi-lo > 1){ var mid = (lo+hi) >> 1; if (a.tArr[mid] <= t) lo = mid; else hi = mid; }
+  var fr = (t-a.tArr[lo])/(a.tArr[hi]-a.tArr[lo]);
+  return (a.wArr[lo] + (a.wArr[hi]-a.wArr[lo])*fr)/RPM2W;
+}
+/* 방식 하나(a|b)의 소산 에너지·전력·도달 속도 */
+function scheme(a, q, m){
+  var tr = q.tresp, td = dv(q.delay,0), eta = q.eta/100, s = {mode:m};
+  var Pnet = (m === 'a') ? a.net1 : a.net0;              // kW
+  var tb = (m === 'a') ? a.t + td : td;                  // 제동 개시 시각 [s]
+  s.tbrake = tb;
+  s.E0 = (tr <= tb) ? 0 : Pnet*(tr - tb);                // kJ  축 동력 소산분
+  s.dur = Math.max(0, tr - tb);
+  s.nmax = speedAt(a, Math.min(tr, tb));                 // 제동 개시 시점(또는 밸브 소멸 시점)의 속도
+  var wb = s.nmax*RPM2W;
+  s.Edec = (q.decel && wb > a.w0) ? 0.5*a.J*(wb*wb - a.w0*a.w0)/1000 : 0;  // 정격 복귀 감속분
+  s.E = s.E0 + s.Edec;
+  s.noBrake = (s.E === 0);
+  s.Eelec = s.E*eta;
+  s.Edesign = s.Eelec*(1 + q.margin/100);
+  s.Pnet = Pnet;
+  s.Ppeak = Pnet*eta;                                    // kW
+  s.Treq = Pnet*1000/(s.nmax*RPM2W);                     // N·m  (유지 속도에서 필요한 제동토크)
+  return s;
+}
+/* q: {tresp,mode(a|b|max),Von,eta,margin,delay,decel,pmargin,Vbr,Dmax,Imax,Vmax,Rpcs,tol,Rsel,bemf,interval,
+       ER,Ppulse,tpulse,Pcont,tcool,tqmax} (선택 항목은 null/undefined 허용) */
 function dbr(a, q){
-  // q: {tresp,mode,Von,bemf|null,eta(%),Imax|null,Vmax|null,margin(%),interval|null}
   if (!(q.tresp > 0)) throw new Error('보호 응답시간은 0보다 커야 합니다');
   if (!(q.Von > 0)) throw new Error('초퍼 동작 전압은 0보다 커야 합니다');
   if (!(q.eta > 0 && q.eta <= 100)) throw new Error('효율은 0 초과 100 이하이어야 합니다');
-  if (q.margin < 0) throw new Error('설계 여유는 0 이상이어야 합니다');
-  var eta = q.eta/100, r = {};
-  var Pnet = (q.mode === 'a') ? a.net1 : a.net0;       // kW
-  if (q.mode === 'a'){
-    r.E = (q.tresp <= a.t) ? 0 : Pnet*(q.tresp - a.t);  // kJ
-    r.dur = Math.max(0, q.tresp - a.t);
-  } else {
-    r.E = Pnet*q.tresp;
-    r.dur = q.tresp;
-  }
-  r.noBrake = (r.E === 0);
-  r.Eelec = r.E*eta;
-  r.Edesign = r.Eelec*(1 + q.margin/100);
-  r.Ppeak = Pnet*eta;                                   // kW
-  r.Rmax = q.Von*q.Von/(r.Ppeak*1000);
-  r.Ipk = r.Ppeak*1000/q.Von;
-  r.Vref = (q.Vmax !== null && q.Vmax !== undefined) ? q.Vmax : q.Von;   // R_min 기준 전압
-  r.Rmin = (q.Imax && q.Imax > 0) ? r.Vref/q.Imax : null;
-  r.infeasible = (r.Rmin !== null && r.Rmax < r.Rmin);
+  if (q.margin < 0) throw new Error('에너지 설계 여유는 0 이상이어야 합니다');
+  if (dv(q.pmargin,0) < 0) throw new Error('제동 전력 설계 여유는 0 이상이어야 합니다');
+  if (dv(q.delay,0) < 0) throw new Error('초퍼 응답 지연은 0 이상이어야 합니다');
+  var Dm = dv(q.Dmax,100); if (!(Dm > 0 && Dm <= 100)) throw new Error('초퍼 최대 듀티는 0 초과 100 이하이어야 합니다');
+  var tol = dv(q.tol,0); if (!(tol >= 0 && tol < 100)) throw new Error('저항 공차는 0 이상 100 미만이어야 합니다');
+  var Vbr = dv(q.Vbr, q.Von); if (!(Vbr > 0)) throw new Error('제동 중 최소 유효 전압은 0보다 커야 합니다');
+  var mode = q.mode || 'a';
+  var sa = scheme(a, q, 'a'), sb = scheme(a, q, 'b'), r = {alt:{a:sa, b:sb}, basis:mode};
+  var sel = (mode === 'a') ? sa : (mode === 'b' ? sb : (sb.Edesign > sa.Edesign ? sb : sa));
+  r.picked = sel.mode;
+  r.E = sel.E; r.E0 = sel.E0; r.Edec = sel.Edec; r.Eelec = sel.Eelec; r.Edesign = sel.Edesign; r.noBrake = sel.noBrake;
+  if (mode === 'max'){                                   // 보수: 두 방식의 최댓값
+    r.Ppeak = Math.max(sa.Ppeak, sb.Ppeak); r.dur = Math.max(sa.dur, sb.dur);
+    r.nmax = Math.max(sa.nmax, sb.nmax); r.Treq = Math.max(sa.Treq, sb.Treq);
+    r.noBrake = sa.noBrake && sb.noBrake;
+  } else { r.Ppeak = sel.Ppeak; r.dur = sel.dur; r.nmax = sel.nmax; r.Treq = sel.Treq; }
+  r.Pdes = r.Ppeak*(1 + dv(q.pmargin,0)/100);            // 설계 제동 전력 kW
+  r.Vbr = Vbr; r.Dmax = Dm/100; r.tol = tol/100;
+  r.Rmax = r.Dmax*Vbr*Vbr/(r.Pdes*1000);                 // 공칭 아님(저항 실제값 기준)
+  r.Iavg = r.Pdes*1000/Vbr;                              // 요구 평균 DC 전류 A
+  r.Vref = dv(q.Vmax, q.Von);                            // 최대 전류 기준 전압
+  var Rm = null, basis = '';
+  if (q.Imax && q.Imax > 0){ Rm = r.Vref/q.Imax; basis = 'V/I_초퍼'; }
+  if (q.Rpcs && q.Rpcs > 0 && (Rm === null || q.Rpcs > Rm)){ Rm = q.Rpcs; basis = 'PCS 최소 허용 저항'; }
+  r.Rmin = Rm; r.RminBasis = basis;
+  r.Rlo = (Rm === null) ? null : Rm/(1 - r.tol);         // 공칭 저항 선정 범위 (공차 반영)
+  r.Rhi = r.Rmax/(1 + r.tol);
+  r.infeasible = (r.Rlo !== null && r.Rhi < r.Rlo);
+  if (q.Rsel && q.Rsel > 0){                              // 선정 저항 검증
+    var Rc = q.Rsel*(1 - r.tol), Rh = q.Rsel*(1 + r.tol);
+    r.sel = {R:q.Rsel, Ipk:r.Vref/Rc, Pon:r.Vref*r.Vref/Rc/1000, Dreq:r.Pdes*1000*Rh/(Vbr*Vbr),
+             inRange:(r.Rlo === null || q.Rsel >= r.Rlo) && q.Rsel <= r.Rhi};
+    r.sel.IOk = (q.Imax && q.Imax > 0) ? r.sel.Ipk <= q.Imax : null;
+    r.sel.DOk = r.sel.Dreq <= r.Dmax;
+  } else r.sel = null;
   r.dcReq = (q.bemf !== null && q.bemf !== undefined) ? Math.SQRT2*q.bemf : null;
   r.dcOk = (r.dcReq === null) ? null : (q.Von > r.dcReq);
   r.vmaxOk = (q.Vmax === null || q.Vmax === undefined) ? null : (q.Vmax > q.Von);
-  r.Pavg = (q.interval && q.interval > 0) ? r.Eelec/q.interval : null;  // kW
+  r.Pavg = (q.interval && q.interval > 0) ? r.Eelec/q.interval : null;      // kW
+  r.TqOk = (q.tqmax === null || q.tqmax === undefined) ? null : (r.Treq <= q.tqmax);
   return r;
+}
+function evaluate(p, q){
+  var a = accel(p);
+  if (!a.reach) return {a:a, r:null};
+  return {a:a, r:dbr(a, q)};
 }
 /* ===== CORE-END ===== */
 
@@ -333,15 +427,18 @@ function dbr(a, q){
   }
   function directVal(id){var el=$(id);return el.readOnly?(el._dir||''):el.value;}
   var LAST = null;
+  var MODEN={max:'보수 채택 (a·b 중 큰 쪽)',a:'(a) 과속 한계까지 상승 후 제동',b:'(b) 정격 속도 유지, 즉시 제동'};
+  function buildP(n0,pct,jr,u,P0,P1,l0,l1){return {n0:n0,pct:pct,J:toJ(jr.v,u),P0:P0,P1:P1,L0:l0.v,L1:l1?l1.v:null};}
   function run(){
-    var R = {status:'wait', head:'', sub:'', tiles:[], checks:[], used:[], curve:null};
+    var R = {status:'wait', head:'', sub:'', tiles:[], checks:[], used:[], curve:null, cmp:''};
     var set = function(s,h,sub){R.status=s;R.head=h;R.sub=sub||'';};
+    var N=function(id,nm){return num($(id).value,nm,true);};
     $('n1note').textContent='';$('jnote').textContent='';$('lnote').textContent='';
     try{
       var u=$('junit').value;
-      var n0=num($('n0').value,'정격 rpm',true), pct=num($('pct').value,'과속 기준',true);
+      var n0=N('n0','정격 rpm'), pct=N('pct','과속 기준');
       var jr=sumOrTotal(['jwheel','jshaft','jrotor','jamb'],'jval','관성');
-      var P0=num($('p0').value,'P₀',true), P1=num($('p1').value,'P₁',true);
+      var P0=N('p0','P₀'), P1=N('p1','P₁');
       var l0=sumOrTotal(['lw0','la0','lf0','lb0'],'l0','손실 L₀'), l1=sumOrTotal(['lw1','la1','lf1','lb1'],'l1','손실 L₁');
       if (n0!==null&&pct!==null) $('n1note').textContent='→ 과속 한계 속도 '+f(n0*pct/100,0)+' rpm';
       if (jr) $('jnote').textContent='→ 적용 J = '+g(toJ(jr.v,u))+' kg·m² ('+jr.basis+')';
@@ -351,65 +448,139 @@ function dbr(a, q){
       if(P0===null)miss.push('P₀'); if(!l0)miss.push('L₀(없으면 0)');
       if (miss.length){ set('wait','입력 대기','필요: '+miss.join(', ')); return R; }
 
-      var p={n0:n0,pct:pct,J:toJ(jr.v,u),P0:P0,P1:P1,L0:l0.v,L1:l1?l1.v:null};
-      var a=accel(p); R.curve=a.curve;
-      R.tiles.push(['가속시간',f(a.t,3),'s'],['관성 J',f(a.J,3),'kg·m²'],['ΔKE',f(a.dKE,1),'kJ']);
+      var p=buildP(n0,pct,jr,u,P0,P1,l0,l1), a=accel(p);
       R.used.push(['정격 회전수',g(n0)+' rpm','입력'],['과속 기준',g(pct)+' %','→ '+f(a.n1,0)+' rpm'],
         ['관성',g(jr.v)+' ('+{J:'J kg·m²',GD2:'GD² kg·m²/kgf·m²',Jtech:'J kgf·m·s²'}[u]+')',jr.basis+' → J = '+g(p.J)+' kg·m²'],
         ['P₀',g(P0)+' kW','입력'],['P₁',g(P1===null?P0:P1)+' kW',P1===null?'공란 → P₀':'입력'],
         ['L₀',g(l0.v)+' kW',l0.basis],['L₁',g(l1?l1.v:l0.v)+' kW',l1?l1.basis:'공란 → L₀']);
+      if (!a.reach){
+        R.tiles=[['평형 속도',f(a.nEq,0),'rpm'],['순 동력 (정격)',f(a.net0,1),'kW'],['순 동력 (과속 한계)',f(a.net1,1),'kW']];
+        set('wn', a.noAccel?'정격 속도에서 순 가속 동력 ≤ 0 — 가속하지 않음':'과속 한계에 도달하지 않음 — 평형 속도 '+f(a.nEq,0)+' rpm',
+            'P−L 이 0이 되는 속도(선형 가정). 부하 상실 시 과속 한계 '+f(a.n1,0)+' rpm에 도달하지 않으므로 가속시간·DBR 에너지는 정의되지 않음 · 입력값(P, L)을 확인하세요');
+        R.checks.push(['wn','P·L 입력 확인 필요: 과속 한계 도달 불가 상태에서는 가속시간 기반 DBR 선정을 하지 않음']);
+        LAST=R; return R;
+      }
+      R.curve=a.curve;
+      R.tiles.push(['가속시간',f(a.t,3),'s'],['관성 J',f(a.J,3),'kg·m²'],['ΔKE',f(a.dKE,1),'kJ']);
 
-      // 과속 정의 점검 (선택)
-      var mech=num($('cmech').value,'기계적 허용 최대 속도',true), trip=num($('ctrip').value,'과속 트립 설정',true);
+      var mech=N('cmech','기계적 허용 최대 속도'), trip=N('ctrip','과속 트립 설정');
       R.checks.push(mech===null?['na','과속 한계 ≤ 기계적 허용 최대 속도 — 미입력']:
         (a.n1<=mech?['ok','과속 한계 '+f(a.n1,0)+' rpm ≤ 기계적 허용 '+f(mech,0)+' rpm']:['ng','과속 한계 '+f(a.n1,0)+' rpm > 기계적 허용 '+f(mech,0)+' rpm']));
       R.checks.push(trip===null?['na','과속 트립 설정 = 계산 과속 한계 — 미입력']:
         (Math.abs(trip-a.n1)<=1?['ok','과속 트립 설정 = 계산 과속 한계 ('+f(trip,0)+' rpm)']:['wn','과속 트립 '+f(trip,0)+' rpm ≠ 계산 과속 한계 '+f(a.n1,0)+' rpm — Maker 과속 정의 확인']));
       if (trip!==null&&mech!==null&&trip>mech) R.checks.push(['ng','과속 트립 설정이 기계적 허용 최대 속도보다 높음']);
+      if (P1===null) R.checks.push(['wn','P₁ 공란 → P₀ 적용: 과속 시 터빈 출력 변화 미반영 (Maker 속도별 출력 확인 필요)']);
 
-      var tresp=num($('tresp').value,'보호 응답시간',true), Von=num($('von').value,'초퍼 동작 전압',true);
+      var tresp=N('tresp','보호 응답시간'), Von=N('von','초퍼 동작 전압');
       if (tresp===null||Von===null){
         var m2=[];if(tresp===null)m2.push('보호 응답시간');if(Von===null)m2.push('초퍼 동작 전압');
         set('wait','가속시간 '+f(a.t,3)+' s','DBR 선정에 필요: '+m2.join(', ')); LAST=R; return R;
       }
-      var q={tresp:tresp,mode:$('mode').value,Von:Von,bemf:num($('bemf').value,'역기전력',true),
-        eta:num($('eta').value,'효율'),Imax:num($('imax').value,'초퍼 최대 전류',true),Vmax:num($('vmax').value,'DC-link 허용 최대 전압',true),
-        margin:num($('mar').value,'설계 여유'),interval:num($('intv').value,'제동 발생 간격',true)};
-      var igen=num($('igen').value,'허용 전류',true), tgen=num($('tgen').value,'허용 시간',true), brk=$('brkOK').value;
-      var r=dbr(a,q);
+      var q={tresp:tresp,mode:$('mode').value,Von:Von,bemf:N('bemf','역기전력'),
+        eta:num($('eta').value,'효율'),Imax:N('imax','초퍼 최대 전류'),Vmax:N('vmax','DC-link 허용 최대 전압'),
+        margin:num($('mar').value,'에너지 설계 여유'),interval:N('intv','제동 발생 간격'),
+        delay:dv(N('dly','초퍼 응답 지연'),0),pmargin:dv(N('pmar','제동 전력 설계 여유'),0),decel:$('decel').value==='yes',
+        Vbr:N('vbr','제동 중 최소 유효 전압'),Dmax:N('dmax','초퍼 최대 듀티'),Rpcs:N('rpcs','R_PCS,min'),
+        tol:dv(N('tol','저항 공차'),0),Rsel:N('rsel','선정 저항 R'),tqmax:N('tqmax','최대 제동토크'),
+        ER:N('er','저항 단발 허용 에너지'),Ppulse:N('ppul','저항 펄스 허용 전력'),tpulse:N('tpul','펄스 허용 시간'),
+        Pcont:N('pcont','저항 연속 정격'),tcool:N('tcool','저항 냉각시간')};
+      var igen=N('igen','허용 전류'), tgen=N('tgen','허용 시간'), brk=$('brkOK').value, igt=$('igtype').value;
+      var r=dbr(a,q), lbl=function(s){return s==='a'?'(a) 과속 상승 후 제동':'(b) 즉시 제동';};
 
-      R.key=['설계','저항','최대'];R.tiles=[['가속시간',f(a.t,3),'s'],['소산 에너지',f(r.E,1),'kJ'],['설계 에너지 (+'+g(q.margin)+'%)',f(r.Edesign,1),'kJ'],
-               ['최대 소산 전력',f(r.Ppeak,1),'kW'],['저항 최대 전류',f(r.Ipk,0),'A'],['제동 지속시간',f(r.dur,3),'s']];
+      R.key=['설계','저항','최대'];
+      R.tiles=[['가속시간',f(a.t,3),'s'],['소산 에너지',f(r.E,1),'kJ'],['설계 에너지 (+'+g(q.margin)+'%)',f(r.Edesign,1),'kJ'],
+               ['최대 소산 전력',f(r.Pdes,1),'kW'],['요구 평균 DC 전류',f(r.Iavg,0),'A'],['제동 지속시간',f(r.dur,3),'s'],
+               ['최대 도달 속도',f(r.nmax,0),'rpm']];
       if (r.Pavg!==null) R.tiles.push(['평균 전력',f(r.Pavg,3),'kW']);
 
-      // 판정
-      var rtxt = r.Rmin===null ? 'R ≤ '+f(r.Rmax,3)+' Ω' : f(r.Rmin,3)+' Ω ≤ R ≤ '+f(r.Rmax,3)+' Ω';
-      if (r.infeasible){
-        set('ng','선정 불가 — R_max '+f(r.Rmax,3)+' Ω < R_min '+f(r.Rmin,3)+' Ω','초퍼 전류 부족: 필요 '+f(r.Ipk,0)+' A > 초퍼 최대 '+f(q.Imax,0)+' A');
-      } else if (r.noBrake){
-        set('ok','제동 불필요','응답시간 '+f(tresp,3)+' s ≤ 가속시간 '+f(a.t,3)+' s — 과속 한계 도달 전에 밸브 닫힘');
-      } else if (r.Rmin===null){
-        set('wn','저항 R ≤ '+f(r.Rmax,3)+' Ω','하한 미확인 — 초퍼 최대 전류 입력 필요');
-      } else set('ok','저항 R = '+rtxt,'설계 에너지 '+f(r.Edesign,1)+' kJ · 최대 전력 '+f(r.Ppeak,1)+' kW');
+      var rtxt = r.Rlo===null ? 'R ≤ '+f(r.Rhi,3)+' Ω' : f(r.Rlo,3)+' Ω ≤ R ≤ '+f(r.Rhi,3)+' Ω';
+      var tolnote = q.tol>0?' (공칭, 공차 ±'+g(q.tol)+'% 반영)':'';
+      var basisnote = ' · 채택 시나리오 '+lbl(r.picked)+(q.mode==='max'?' (보수)':'');
+      var chkNG=function(){return R.checks.some(function(c){return c[0]==='ng';});};
 
       // 점검 목록
       R.checks.push(r.dcOk===null?['na','DC-link: V_on > √2×역기전력 — 역기전력 미입력']:
         (r.dcOk?['ok','DC-link: V_on '+f(Von,0)+' V > √2×'+g(q.bemf)+' = '+f(r.dcReq,0)+' V']:['ng','DC-link: V_on '+f(Von,0)+' V ≤ √2×'+g(q.bemf)+' = '+f(r.dcReq,0)+' V (초퍼 상시 동작 우려)']));
       R.checks.push(r.vmaxOk===null?['na','V_on < DC-link 허용 최대 전압 — 미입력']:
         (r.vmaxOk?['ok','V_on '+f(Von,0)+' V < 허용 최대 '+f(q.Vmax,0)+' V (R_min은 허용 최대 전압 기준)']:['ng','V_on '+f(Von,0)+' V ≥ 허용 최대 '+f(q.Vmax,0)+' V']));
+      R.checks.push(mech===null?['na','최대 도달 속도 ≤ 기계적 허용 — 기계적 허용 최대 속도 미입력']:
+        (r.nmax<=mech?['ok','최대 도달 속도 '+f(r.nmax,0)+' rpm ≤ 기계적 허용 '+f(mech,0)+' rpm'+(q.delay>0?' (초퍼 응답 지연 '+g(q.delay)+' s 포함)':'')]:
+          ['ng','최대 도달 속도 '+f(r.nmax,0)+' rpm > 기계적 허용 '+f(mech,0)+' rpm — 초퍼 응답 지연·응답시간 확인']));
+      if (q.delay>0 && r.nmax>a.n1+0.5) R.checks.push(['wn','초퍼 지연으로 속도가 과속 기준 '+f(a.n1,0)+' rpm을 초과('+f(r.nmax,0)+' rpm) — 과속 기준 정의·트립 설정 재확인']);
+      if (q.delay===0) R.checks.push(['wn','초퍼 응답 지연 미반영(0 s): 과속 한계 도달 직후 즉시 제동 가정 — PCS Maker 지연값 입력 권장']);
       R.checks.push(brk==='yes'?['ok','발전기 Maker: DBR 제동 적용 가능']:(brk==='no'?['ng','발전기 Maker: DBR 제동 적용 불가 — 제동 방식 재검토']:['na','발전기 Maker DBR 제동 적용 여부 — 미확인']));
-      R.checks.push(igen===null?['na','최대 전류 ≤ 발전기 허용 전류 — 미입력']:
-        (r.Ipk<=igen?['ok','최대 전류 '+f(r.Ipk,0)+' A ≤ 허용 '+f(igen,0)+' A']:['ng','최대 전류 '+f(r.Ipk,0)+' A > 허용 '+f(igen,0)+' A']));
+      if (igen===null) R.checks.push(['na','제동 전류 ≤ 발전기 허용 전류 — 미입력']);
+      else if (igt==='dc') R.checks.push(r.Iavg<=igen?['ok','요구 평균 DC 전류 '+f(r.Iavg,0)+' A ≤ 허용(DC-link) '+f(igen,0)+' A']:['ng','요구 평균 DC 전류 '+f(r.Iavg,0)+' A > 허용(DC-link) '+f(igen,0)+' A']);
+      else if (igt==='ac') R.checks.push(['wn','허용 전류가 AC 상전류 기준 — DC 전류와 직접 비교 불가 (제동토크·상전류 환산은 발전기 Maker 확인 필요)']);
+      else R.checks.push(['wn','허용 전류의 종류(DC-link/AC 상전류) 미확인 — ① 상세에서 선택']);
       R.checks.push(tgen===null?['na','제동 지속시간 ≤ 발전기 허용 시간 — 미입력']:
         (r.dur<=tgen?['ok','제동 지속시간 '+f(r.dur,3)+' s ≤ 허용 '+f(tgen,3)+' s']:['ng','제동 지속시간 '+f(r.dur,3)+' s > 허용 '+f(tgen,3)+' s']));
-      if (R.checks.some(function(c){return c[0]==='ng';}) && R.status!=='ng'){ R.status='ng'; R.sub='불합격 점검 항목 있음 — 아래 목록 확인'+(R.sub?' · '+R.sub:''); }
+      R.checks.push(r.TqOk===null?['na','필요 제동토크 '+f(r.Treq,0)+' N·m ≤ 발전기 허용 — 최대 제동토크 미입력']:
+        (r.TqOk?['ok','필요 제동토크 '+f(r.Treq,0)+' N·m ≤ 허용 '+f(q.tqmax,0)+' N·m']:['ng','필요 제동토크 '+f(r.Treq,0)+' N·m > 허용 '+f(q.tqmax,0)+' N·m — 제동 전력 제한으로 과속 지속']));
+      if (q.decel) R.checks.push(['wn','정격 복귀 감속 에너지 '+f(r.Edec,1)+' kJ 포함(η 적용 전). 감속 구간의 피크 전력·지속시간은 미모델 — 별도 검토']);
+      if (q.Rpcs===null||q.Rpcs===undefined) R.checks.push(['na','R_PCS,min(PCS 최소 허용 저항) 미입력 — 초퍼 전류 기준 R_min만 적용']);
+      if (r.sel){
+        var s=r.sel;
+        R.checks.push(s.inRange?['ok','선정 R '+g(s.R)+' Ω: 허용 범위 '+rtxt+' 이내']:['ng','선정 R '+g(s.R)+' Ω: 허용 범위 '+rtxt+' 이탈']);
+        if (s.IOk!==null) R.checks.push(s.IOk?['ok','선정 R 순시 최대 전류 '+f(s.Ipk,0)+' A ≤ 초퍼 최대 '+f(q.Imax,0)+' A']:['ng','선정 R 순시 최대 전류 '+f(s.Ipk,0)+' A > 초퍼 최대 '+f(q.Imax,0)+' A']);
+        R.checks.push(s.DOk?['ok','선정 R 필요 듀티 '+f(s.Dreq*100,1)+' % ≤ 최대 '+f(r.Dmax*100,0)+' %']:['ng','선정 R 필요 듀티 '+f(s.Dreq*100,1)+' % > 최대 '+f(r.Dmax*100,0)+' %']);
+      } else R.checks.push(['na','선정 저항(④) 미입력 — 범위만 제시']);
+      if (q.ER!==null) R.checks.push(r.Edesign<=q.ER?['ok','설계 에너지 '+f(r.Edesign,1)+' kJ ≤ 저항 단발 허용 '+f(q.ER,1)+' kJ']:['ng','설계 에너지 '+f(r.Edesign,1)+' kJ > 저항 단발 허용 '+f(q.ER,1)+' kJ']);
+      else R.checks.push(['na','저항 단발 허용 에너지 미입력 (④)']);
+      if (q.Ppulse!==null){
+        var okp=r.Pdes<=q.Ppulse, okt=(q.tpulse===null)||(r.dur<=q.tpulse);
+        R.checks.push((okp&&okt)?['ok','제동 전력 '+f(r.Pdes,1)+' kW ≤ 펄스 허용 '+f(q.Ppulse,1)+' kW'+(q.tpulse!==null?' (지속 '+f(r.dur,3)+' s ≤ '+g(q.tpulse)+' s)':'')]:
+          ['ng','펄스 조건 초과: 제동 전력 '+f(r.Pdes,1)+' kW / 허용 '+f(q.Ppulse,1)+' kW'+(q.tpulse!==null?', 지속 '+f(r.dur,3)+' s / 허용 '+g(q.tpulse)+' s':'')]);
+      } else R.checks.push(['na','저항 펄스 허용 전력·시간 미입력 (④)']);
+      if (r.Pavg!==null && q.Pcont!==null) R.checks.push(r.Pavg<=q.Pcont?['ok','평균 전력 '+f(r.Pavg,3)+' kW ≤ 저항 연속 정격 '+f(q.Pcont,3)+' kW']:['ng','평균 전력 '+f(r.Pavg,3)+' kW > 저항 연속 정격 '+f(q.Pcont,3)+' kW']);
+      if (q.interval!==null && q.tcool!==null) R.checks.push(q.interval>=q.tcool?['ok','제동 간격 '+g(q.interval)+' s ≥ 저항 냉각시간 '+g(q.tcool)+' s']:['ng','제동 간격 '+g(q.interval)+' s < 저항 냉각시간 '+g(q.tcool)+' s']);
 
-      R.used.push(['보호 응답시간',g(tresp)+' s','입력'],['제동 방식',q.mode==='a'?'(a) 과속 한계까지 상승 후 제동':'(b) 정격 속도 유지','선택'],
-        ['변환 효율 η',g(q.eta)+' %','입력'],['설계 여유',g(q.margin)+' %','입력'],
-        ['V_on',g(Von)+' V','입력'],['초퍼 최대 전류',q.Imax===null?'—':g(q.Imax)+' A',q.Imax===null?'미입력 → R_min 미산정':'입력'],
+      // 판정 (최종 적합 판정은 하지 않음: 1차 사이징 단계)
+      if (r.infeasible){
+        set('ng','선정 불가 — 공칭 R 상한 '+f(r.Rhi,3)+' Ω < 하한 '+f(r.Rlo,3)+' Ω','초퍼 전류·PCS 최소 저항 대비 제동 전력 과다 — 초퍼 전류 증대·제동 전력 저감·응답시간 단축 검토');
+      } else if (chkNG()){
+        set('ng','불합격 점검 항목 있음 — 아래 목록 확인', '저항 범위 '+rtxt+tolnote);
+      } else if (r.noBrake){
+        set('wn','DBR 소산 에너지 0 kJ (설정 시나리오 한정)','응답시간 '+f(tresp,3)+' s ≤ 제동 개시 시각 — 별도 과속·DC-link 보호 검증 필요');
+      } else if (r.Rmin===null){
+        set('wn','저항 R ≤ '+f(r.Rhi,3)+' Ω'+tolnote,'하한 미확인 — 초퍼 최대 전류 또는 R_PCS,min 입력 필요');
+      } else set('pre','1차 사이징 적합 — Maker 검증 필요','저항 '+rtxt+tolnote+' · 설계 에너지 '+f(r.Edesign,1)+' kJ · 설계 제동 전력 '+f(r.Pdes,1)+' kW'+basisnote);
+
+      // 비교표
+      var A=r.alt.a,B=r.alt.b, row=function(n,x,y,z){return '<tr><td>'+n+'</td><td class="n">'+x+'</td><td class="n">'+y+'</td><td class="n">'+z+'</td></tr>';};
+      var pk=r.picked==='a'?A:B;
+      R.cmp='<table><tr><th></th><th>(a) 상승 후 제동</th><th>(b) 즉시 제동</th><th>채택('+(q.mode==='max'?'큰 쪽':q.mode)+')</th></tr>'+
+        row('제동 개시 시각 [s]',f(A.tbrake,3),f(B.tbrake,3),f(pk.tbrake,3))+
+        row('소산 에너지 [kJ]',f(A.E,1),f(B.E,1),f(r.E,1))+
+        row('설계 에너지 [kJ]',f(A.Edesign,1),f(B.Edesign,1),f(r.Edesign,1))+
+        row('제동 전력 [kW]',f(A.Ppeak,1),f(B.Ppeak,1),f(r.Ppeak,1))+
+        row('최대 속도 [rpm]',f(A.nmax,0),f(B.nmax,0),f(r.nmax,0))+'</table>'+
+        '<div class="hint">채택 열의 전력·지속·속도는 \'보수 채택\'일 때 두 방식 중 큰 값입니다. 초퍼가 DC-link 전압으로 동작하면 실제는 (b)에 가깝습니다.</div>';
+      if (l0.v>0 || (l1&&l1.v>0)){
+        var a0=accel({n0:n0,pct:pct,J:p.J,P0:P0,P1:P1,L0:0,L1:0}), r0=a0.reach?dbr(a0,q):null;
+        if (r0) R.cmp+='<table><tr><th>손실 민감도</th><th>손실 입력값</th><th>손실 0 (보수)</th></tr>'+
+          row('가속시간 [s]',f(a.t,3),f(a0.t,3),'').replace('<td class="n"></td></tr>','</tr>')+
+          row('설계 에너지 [kJ]',f(r.Edesign,1),f(r0.Edesign,1),'').replace('<td class="n"></td></tr>','</tr>')+'</table>'+
+          '<div class="hint">손실을 0으로 두면 가속시간은 짧고 소산 에너지는 큽니다(안전 측). 손실은 Maker 보증값일 때만 반영하세요.</div>';
+      }
+      R.used.push(['보호 응답시간',g(tresp)+' s','입력 — 부하 상실부터 유효 터빈 축동력 소멸까지'],['제동 방식',MODEN[q.mode],'선택 → 채택 '+lbl(r.picked)],
+        ['초퍼 응답 지연',g(q.delay)+' s',$('dly').value===''?'공란 → 0':'입력'],
+        ['정격 복귀 감속 에너지',q.decel?'포함':'미포함','선택'],
+        ['변환 효율 η',g(q.eta)+' %','입력'],['에너지 설계 여유',g(q.margin)+' %','입력'],['제동 전력 설계 여유',g(q.pmargin)+' %',$('pmar').value===''?'공란 → 0':'입력'],
+        ['V_on',g(Von)+' V','입력'],['제동 중 최소 유효 전압 V_br',g(r.Vbr)+' V',q.Vbr===null?'공란 → V_on':'입력'],
+        ['초퍼 최대 듀티',g(r.Dmax*100)+' %',q.Dmax===null?'공란 → 100':'입력'],
+        ['초퍼 최대 전류',q.Imax===null?'—':g(q.Imax)+' A',q.Imax===null?'미입력 → R_min 미산정':'입력'],
+        ['R_PCS,min',q.Rpcs===null?'—':g(q.Rpcs)+' Ω',q.Rpcs===null?'미입력':'입력'],
         ['DC-link 허용 최대 전압',q.Vmax===null?'—':g(q.Vmax)+' V',q.Vmax===null?'미입력 → R_min은 V_on 기준':'입력 → R_min 기준 전압'],
+        ['저항 공차',g(q.tol*100)+' %',$('tol').value===''?'공란 → 0':'입력'],
+        ['선정 저항 R',q.Rsel===null?'—':g(q.Rsel)+' Ω',q.Rsel===null?'미입력 → 범위만 제시':'입력'],
         ['역기전력',q.bemf===null?'—':g(q.bemf)+' V',q.bemf===null?'미입력 → DC-link 점검 생략':'입력'],
-        ['제동 발생 간격',q.interval===null?'—':g(q.interval)+' s',q.interval===null?'미입력 → 평균 전력 생략':'입력']);
+        ['제동 발생 간격',q.interval===null?'—':g(q.interval)+' s',q.interval===null?'미입력 → 평균 전력 생략':'입력'],
+        ['저항 단발 허용 에너지',q.ER===null?'—':g(q.ER)+' kJ',q.ER===null?'미입력':'입력'],
+        ['저항 펄스 허용 전력/시간',q.Ppulse===null?'—':g(q.Ppulse)+' kW / '+(q.tpulse===null?'—':g(q.tpulse)+' s'),q.Ppulse===null?'미입력':'입력'],
+        ['저항 연속 정격 / 냉각시간',(q.Pcont===null?'—':g(q.Pcont)+' kW')+' / '+(q.tcool===null?'—':g(q.tcool)+' s'),'입력 여부 표시'],
+        ['최대 제동토크',q.tqmax===null?'—':g(q.tqmax)+' N·m',q.tqmax===null?'미입력':'입력'],
+        ['허용 전류 종류',{'':'미확인',dc:'DC-link',ac:'AC 상전류'}[igt],'선택']);
       LAST=R;
     }catch(e){ set('ng',esc(e.message),''); R.tiles=[];R.checks=[]; }
     return R;
@@ -427,6 +598,7 @@ function dbr(a, q){
     var vis=function(id,on){$(id).style.display=on?'':'none';};
     vis('secT',R.tiles.length>0);vis('tiles',R.tiles.length>0);vis('secC',R.checks.length>0);vis('checks',R.checks.length>0);
     vis('secV',!!R.curve);vis('curveBox',!!R.curve);
+    $('cmp').innerHTML=R.cmp||'<div class="hint">DBR 입력이 완료되면 표시됩니다.</div>';
     draw(R.curve); progress();
   }
   function progress(){
@@ -452,7 +624,7 @@ function dbr(a, q){
 
   /* ---- 케이스 관리 ---- */
   var IDS=['n0','pct','junit','jval','jwheel','jshaft','jrotor','jamb','p0','p1','l0','l1','lw0','la0','lf0','lb0','lw1','la1','lf1','lb1',
-           'bemf','ctrip','cmech','brkOK','igen','tgen','tresp','mode','eta','mar','intv','von','imax','vmax'];
+           'bemf','ctrip','cmech','brkOK','igen','igtype','tqmax','tgen','tresp','mode','decel','eta','mar','pmar','intv','von','imax','vmax','dly','vbr','dmax','rpcs','rsel','tol','er','ppul','tpul','pcont','tcool'];
   var KEY='tmacc_dbr_cases', store={};
   function lsGet(){try{return JSON.parse(localStorage.getItem(KEY)||'{}');}catch(e){return {};}}
   function lsSet(){try{localStorage.setItem(KEY,JSON.stringify(store));return true;}catch(e){return false;}}
@@ -475,7 +647,7 @@ function dbr(a, q){
   $('cNew').onclick=function(){
     SUMS.forEach(function(x){var e=$(x[0]);e.readOnly=false;e.classList.remove('sum');e._dir='';});
     IDS.forEach(function(i){var e=$(i);if(e.tagName==='SELECT')e.selectedIndex=0;else e.value='';});
-    $('eta').value='100';$('mar').value='25';setTitle('');render();
+    $('eta').value='100';$('mar').value='25';$('pmar').value='0';setTitle('');render();
   };
   $('cExp').onclick=function(){
     var n=askTitle()||'case', a=document.createElement('a');
