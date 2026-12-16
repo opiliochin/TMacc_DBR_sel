@@ -72,6 +72,10 @@
   .c-ng{background:#fdeeed;border-color:#d9534f;font-weight:600}.c-ng b{color:var(--ng)}
   .c-wn{background:#fff6e5;border-color:#e0a63a}.c-wn b{color:var(--wn)}
   .c-na{background:#f5f6f9;border-color:#c9cfda;color:var(--sub)}.c-na b{color:#8a94a6}
+  ul.chk li[data-t]{cursor:pointer} ul.chk li[data-t]:hover{filter:brightness(.96);box-shadow:0 0 0 1px #9bbdf0}
+  ul.chk li[data-t]::after{content:'↗';margin-left:auto;color:#8a94a6;font-size:12px;flex:none}
+  @keyframes fl{0%,60%{outline:4px solid #f2b705;background:#fff3c4}100%{outline:4px solid transparent}}
+  .flash{animation:fl 1.8s ease-out}
   .chip{font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;background:#e8eefb;color:var(--acc);white-space:nowrap}
   .chip.full{background:#e1f4e8;color:var(--ok)}
   .curve{padding:0 16px 14px}
@@ -185,7 +189,7 @@
     <label>DC-link 허용 최대 전압 (선택)<input id="vmax"><span class="u">V DC</span></label>
     <div class="hint">허용 최대 전압을 넣으면 저항 하한을 이 전압 기준(R ≥ V_max/I)으로 산정합니다.</div>
     <details><summary>제동 동작 상세 (선택 — 응답 지연·최소 전압·듀티·최소 저항)</summary><div class="in">
-      <label>초퍼 응답 지연 (과속 도달 후 제동 개시까지)<input id="dly"><span class="u">s</span></label>
+      <label>초퍼 응답 지연 (과속 도달 후 제동 개시까지)<input id="dly"><span class="u">ms</span></label>
       <label>제동 중 최소 유효 DC-link 전압<input id="vbr" placeholder="공란=V_on"><span class="u">V DC</span></label>
       <label>초퍼 최대 듀티<input id="dmax" placeholder="공란=100"><span class="u">%</span></label>
       <label>PCS 최소 허용 저항 R_PCS,min<input id="rpcs"><span class="u">Ω</span></label>
@@ -479,7 +483,7 @@ function evaluate(p, q){
       var q={tresp:tresp,mode:$('mode').value,Von:Von,bemf:N('bemf','역기전력'),
         eta:num($('eta').value,'효율'),Imax:N('imax','초퍼 최대 전류'),Vmax:N('vmax','DC-link 허용 최대 전압'),
         margin:num($('mar').value,'에너지 설계 여유'),interval:N('intv','제동 발생 간격'),
-        delay:dv(N('dly','초퍼 응답 지연'),0),pmargin:dv(N('pmar','제동 전력 설계 여유'),0),decel:$('decel').value==='yes',
+        delay:dv(N('dly','초퍼 응답 지연'),0)/1000,pmargin:dv(N('pmar','제동 전력 설계 여유'),0),decel:$('decel').value==='yes',
         Vbr:N('vbr','제동 중 최소 유효 전압'),Dmax:N('dmax','초퍼 최대 듀티'),Rpcs:N('rpcs','R_PCS,min'),
         tol:dv(N('tol','저항 공차'),0),Rsel:N('rsel','선정 저항 R'),tqmax:N('tqmax','최대 제동토크'),
         ER:N('er','저항 단발 허용 에너지'),Ppulse:N('ppul','저항 펄스 허용 전력'),tpulse:N('tpul','펄스 허용 시간'),
@@ -504,7 +508,7 @@ function evaluate(p, q){
       R.checks.push(r.vmaxOk===null?['na','V_on < DC-link 허용 최대 전압 — 미입력']:
         (r.vmaxOk?['ok','V_on '+f(Von,0)+' V < 허용 최대 '+f(q.Vmax,0)+' V (R_min은 허용 최대 전압 기준)']:['ng','V_on '+f(Von,0)+' V ≥ 허용 최대 '+f(q.Vmax,0)+' V']));
       R.checks.push(mech===null?['na','최대 도달 속도 ≤ 기계적 허용 — 기계적 허용 최대 속도 미입력']:
-        (r.nmax<=mech?['ok','최대 도달 속도 '+f(r.nmax,0)+' rpm ≤ 기계적 허용 '+f(mech,0)+' rpm'+(q.delay>0?' (초퍼 응답 지연 '+g(q.delay)+' s 포함)':'')]:
+        (r.nmax<=mech?['ok','최대 도달 속도 '+f(r.nmax,0)+' rpm ≤ 기계적 허용 '+f(mech,0)+' rpm'+(q.delay>0?' (초퍼 응답 지연 '+g(q.delay*1000)+' ms 포함)':'')]:
           ['ng','최대 도달 속도 '+f(r.nmax,0)+' rpm > 기계적 허용 '+f(mech,0)+' rpm — 초퍼 응답 지연·응답시간 확인']));
       if (q.delay>0 && r.nmax>a.n1+0.5) R.checks.push(['wn','초퍼 지연으로 속도가 과속 기준 '+f(a.n1,0)+' rpm을 초과('+f(r.nmax,0)+' rpm) — 과속 기준 정의·트립 설정 재확인']);
       if (q.delay===0) R.checks.push(['wn','초퍼 응답 지연 미반영(0 s): 과속 한계 도달 직후 즉시 제동 가정 — PCS Maker 지연값 입력 권장']);
@@ -564,7 +568,7 @@ function evaluate(p, q){
           '<div class="hint">손실을 0으로 두면 가속시간은 짧고 소산 에너지는 큽니다(안전 측). 손실은 Maker 보증값일 때만 반영하세요.</div>';
       }
       R.used.push(['보호 응답시간',g(tresp)+' s','입력 — 부하 상실부터 유효 터빈 축동력 소멸까지'],['제동 방식',MODEN[q.mode],'선택 → 채택 '+lbl(r.picked)],
-        ['초퍼 응답 지연',g(q.delay)+' s',$('dly').value===''?'공란 → 0':'입력'],
+        ['초퍼 응답 지연',g(q.delay*1000)+' ms',$('dly').value===''?'공란 → 0':'입력'],
         ['정격 복귀 감속 에너지',q.decel?'포함':'미포함','선택'],
         ['변환 효율 η',g(q.eta)+' %','입력'],['에너지 설계 여유',g(q.margin)+' %','입력'],['제동 전력 설계 여유',g(q.pmargin)+' %',$('pmar').value===''?'공란 → 0':'입력'],
         ['V_on',g(Von)+' V','입력'],['제동 중 최소 유효 전압 V_br',g(r.Vbr)+' V',q.Vbr===null?'공란 → V_on':'입력'],
@@ -586,6 +590,20 @@ function evaluate(p, q){
     return R;
   }
 
+  /* 점검 항목 문구 → 관련 입력칸 (먼저 일치하는 항목 우선) */
+  var TG=[['도달하지 않음','p0'],['P₁','p1'],['과속 트립 설정이 기계적','ctrip'],['과속 트립','ctrip'],['기계적 허용','cmech'],['최대 도달 속도','cmech'],
+    ['초퍼 지연','dly'],['응답 지연','dly'],['DC-link:','bemf'],['V_on','vmax'],['적용 여부','brkOK'],['DBR 제동 적용','brkOK'],
+    ['허용 전류의 종류','igtype'],['AC 상전류','igtype'],['허용 전류','igen'],['제동 지속시간','tgen'],['제동토크','tqmax'],
+    ['정격 복귀','decel'],['R_PCS','rpcs'],['선정 R','rsel'],['선정 저항','rsel'],['단발','er'],['펄스','ppul'],['연속 정격','pcont'],['냉각시간','tcool']];
+  function tgt(t){for(var i=0;i<TG.length;i++)if(t.indexOf(TG[i][0])>=0)return TG[i][1];return '';}
+  function goTo(id){
+    var el=$(id);if(!el)return;
+    for(var d=el.parentElement;d;d=d.parentElement)if(d.tagName==='DETAILS')d.open=true;
+    el.scrollIntoView({behavior:'smooth',block:'center'});
+    try{el.focus({preventScroll:true});}catch(e){}
+    var row=el.closest('label')||el;row.classList.remove('flash');void row.offsetWidth;row.classList.add('flash');
+  }
+  $('checks').addEventListener('click',function(e){var li=e.target.closest('li[data-t]');if(li)goTo(li.getAttribute('data-t'));});
   function render(){
     syncSums();
     var R=run();
@@ -593,7 +611,7 @@ function evaluate(p, q){
     b.innerHTML=R.head+(R.sub?'<small>'+R.sub+'</small>':'');
     $('tiles').innerHTML=R.tiles.map(function(t,i){return '<div class="tile'+(R.key&&R.key.indexOf(t[0].split(' ')[0])>=0?' k':'')+'"><span>'+t[0]+'</span><b>'+t[1]+'</b><i>'+t[2]+'</i></div>';}).join('');
     var ic={ok:'✔',ng:'✖',wn:'▲',na:'–'};
-    $('checks').innerHTML=R.checks.map(function(c){return '<li class="c-'+c[0]+'"><b>'+ic[c[0]]+'</b><span>'+esc(c[1])+'</span></li>';}).join('');
+    $('checks').innerHTML=R.checks.map(function(c){var t=tgt(c[1]);return '<li class="c-'+c[0]+'"'+(t?' data-t="'+t+'" title="클릭하면 해당 입력칸으로 이동"':'')+'><b>'+ic[c[0]]+'</b><span>'+esc(c[1])+'</span></li>';}).join('');
     $('used').innerHTML=R.used.length?'<tr><th>항목</th><th>값</th><th>적용 근거</th></tr>'+R.used.map(function(u){return '<tr><td>'+u[0]+'</td><td class="n">'+u[1]+'</td><td>'+u[2]+'</td></tr>';}).join(''):'';
     var vis=function(id,on){$(id).style.display=on?'':'none';};
     vis('secT',R.tiles.length>0);vis('tiles',R.tiles.length>0);vis('secC',R.checks.length>0);vis('checks',R.checks.length>0);

@@ -62,13 +62,23 @@ $('cSave').click();set('jval',0.3);$('cNew').click();
 $('caseList').value=Object.keys(JSON.parse(w.localStorage.getItem('tmacc_dbr_cases')))[0];$('cLoad').click();
 ck('저장·복원',$('jval').value==='0.17'&&T('banner').includes('2.000 Ω'));
 $('prn').click();ck('인쇄 호출·제목',w.__printed===true&&T('ptTitle').includes('예시'));
+// ---- 점검 항목 클릭 이동 ----
+{$('ref').click();set('mode','a');set('imax',400);
+ const li=[...d.querySelectorAll('#checks li[data-t]')].find(x=>x.dataset.t==='dly');
+ ck('점검 항목에 이동 대상 부여',!!li&&d.querySelectorAll('#checks li[data-t]').length>3);
+ d.querySelector('#checks li[data-t="rpcs"]')&&0;
+ $('dly').closest('details').open=false;
+ w.HTMLElement.prototype.scrollIntoView=function(){w.__scrolled=this.id;};
+ li.click();
+ ck('클릭 → 접힌 상세 펼침·해당 입력칸으로 스크롤',$('dly').closest('details').open&&w.__scrolled==='dly');
+ ck('지연 단위 ms',$('dly').nextElementSibling.textContent==='ms');}
 // ---- 외부 검토 반영 ----
 $('ref').click();
 ck('기본 방식=보수 채택 / 예시는 (a)',$('mode').value==='a');
 set('mode','max');ck('보수 채택: 설계 에너지 150.0, 채택 (b)',T('tiles').includes('150.0')&&T('banner').includes('(b) 즉시 제동'));
 ck('방식 비교표 표시',T('cmp').includes('(a) 상승 후 제동')&&T('cmp').includes('126.0')&&T('cmp').includes('150.0'));
 ck('손실 민감도 표',T('cmp').includes('손실 0'));
-set('mode','a');set('dly',0.02);ck('응답 지연 20 ms → 최대 속도 9476 rpm',T('tiles').includes('9476')||T('tiles').includes('9475'));
+set('mode','a');set('dly',20);ck('응답 지연 20 ms → 최대 속도 9476 rpm',T('tiles').includes('9476')||T('tiles').includes('9475'));
 set('cmech',9300);ck('최대 속도 9476 > 허용 9300 → 불합격',T('checks').includes('최대 도달 속도')&&$('banner').className.includes('b-ng'));set('cmech','');set('dly','');
 ck('지연 미입력 경고',T('checks').includes('초퍼 응답 지연 미반영'));
 set('decel','yes');ck('감속 포함 → 설계 150.0',T('tiles').includes('150.0'));set('decel','no');
